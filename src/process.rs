@@ -2,10 +2,6 @@
 //! handler every program declares with one macro.
 //!
 //! The crate root re-exports every public item, so each keeps its crate-root path.
-//!
-//! Name: ratified 2026-11-20 (UTC); first minted, lane maintainer/files-over-1500 (#2017), 2026-10-12 (UTC), for the module and
-//! the file. Named for the calls it holds, one module per seam of the old crate root; the pull
-//! request records no other name considered.
 
 use moho_abi::system_call as typed;
 
@@ -97,15 +93,6 @@ pub fn trap() -> ! {
 /// require(reply == 0);
 /// require(frame < 4096);
 /// ```
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted by milestone 408 (one home for `fn check(ok: bool)`) on
-/// 2026-10-15 (UTC). The kernel spends `require` on a mismatch that must not be recovered from
-/// (`trust::require`, which halts), so the same idea one privilege level down wears the same
-/// word. Refused `check`, what every copy was called, because
-/// it is one of the generic words design/naming.md names a failure mode: half the tree checks
-/// something, and the crate every program links is the worst place to spend a vague word. Refused
-/// `insist` (unusual enough to need explaining) and `must` (reads as a modal verb at the call
-/// site, so the line parses as a fragment rather than a call).
 pub fn require(condition: bool) {
     if !condition {
         trap()
@@ -178,17 +165,11 @@ macro_rules! panic_handler {
 /// ```
 ///
 /// The macro calls through [`ProgramEntry`], which is how it accepts either shape.
-///
-/// Name: ratified 2026-11-20 (UTC). Refused `entry!` alone (every crate has entries) and `start!` (reads as an
-/// imperative at the call site).
 #[macro_export]
 macro_rules! program_entry {
     ($entry:path) => {
         /// The process entry point `program_entry!` writes, the symbol the link script's
         /// `ENTRY(_start)` reads.
-        ///
-        /// Name: recorded (crates/user_mode_runtime/link.ld, its `ENTRY` line). The Executable and Linkable Format (ELF) entry
-        /// symbol every toolchain uses.
         #[cfg(any(not(target_arch = "x86_64"), kani))]
         #[unsafe(no_mangle)]
         pub extern "C" fn _start(arg0: u64, arg1: u64, arg2: u64, arg3: u64) -> ! {
@@ -219,9 +200,6 @@ macro_rules! program_entry {
 /// **A program's entry function, of either shape [`program_entry!`] accepts**: one taking start
 /// words 0 to 2, or one taking all four. `Words` tells the two impls apart, so the compiler picks
 /// the one the function's arity matches and a program never names this trait.
-///
-/// Name: provisional, minted 2026-11-29 (UTC) by lane 1128-step-9-version-pair, for the role the
-/// trait plays in the macro.
 #[doc(hidden)]
 pub trait ProgramEntry<Words> {
     /// Call the entry with the start words it takes, dropping the rest.

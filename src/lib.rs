@@ -9,11 +9,6 @@
 //! so the examples that make one are `no_run`; the pure logic has host tests. The signatures and
 //! `moho_abi` constants are identical on all three application binary interfaces (ABIs). The design
 //! behind them is in `docs/design.md`, and time on each architecture in `docs/time.md`.
-//!
-//! Name: ratified 2026-09-13 (calef), replacing `user_rt`: `rt` is an abbreviation
-//! that needs a decoder, and in this tree `user` alone means a person, so `user_mode_` names the
-//! privilege level. Refused `user_runtime` (ambiguous between a person and a privilege level) and
-//! `el0_runtime` (correct on one architecture and wrong on the other two).
 
 #![no_std]
 

@@ -34,14 +34,10 @@
 
 /// The page size every migrated caller was already assuming (each one's own comment said "one
 /// page" or "single-page direct memory access (DMA) region"; none of them checked it).
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 pub const PAGE_BYTES: u64 = 4096;
 
 mod sealed {
     /// The seal: only this crate names it, so only this crate implements `WindowInteger`.
-    ///
-    /// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-14 (UTC) by milestone/1101-1113-outside-review-fixes.
     pub trait Sealed {}
     impl Sealed for u8 {}
     impl Sealed for u16 {}
@@ -53,9 +49,6 @@ mod sealed {
 /// **A plain integer a window can carry**: every bit pattern is a valid value, so a read of bytes a
 /// device or peer wrote cannot produce an invalid one. Sealed: only the unsigned integers up to
 /// 64 bits and arrays of them implement it, and nothing outside this crate can.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-14 (UTC) by milestone/1101-1113-outside-review-fixes; `Word`
-/// and `Integer` were considered.
 pub trait WindowInteger: sealed::Sealed + Copy {}
 impl WindowInteger for u8 {}
 impl WindowInteger for u16 {}
@@ -66,36 +59,34 @@ impl<T: WindowInteger, const N: usize> WindowInteger for [T; N] {}
 
 /// A caller-owned window onto one page this process was handed at a fixed virtual address: a DMA
 /// page a driver's wiring mapped before `_start` ran, or a shared inter-process communication (IPC) frame the program mapped
-/// itself with `PageFrame::MAP`. Every read and write is bounds-checked against `length`, so the only
+/// itself with `PageFrame::MAP`. Every read and write is bounds-checked against `length_bytes`, so the only
 /// trust this type asks for is the one made at construction. Accesses are native-endian, which is
 /// little-endian on every architecture this tree targets.
 #[derive(Clone, Copy)]
 pub struct MappedWindow {
     base: u64,
-    length: u64,
+    length_bytes: u64,
 }
 
 impl MappedWindow {
-    /// A window of `length` bytes at `base`.
+    /// A window of `length_bytes` bytes at `base`.
     ///
     /// # Safety
-    /// `base .. base + length` must be a range the kernel has mapped read/write-accessible into this
+    /// `base .. base + length_bytes` must be a range the kernel has mapped read/write-accessible into this
     /// process for as long as `self` is used: the wiring maps it before `_start` runs (a DMA page),
     /// or the program's own `PageFrame::MAP` succeeded first (a shared IPC frame) and `self` is not
     /// read or written before that call returns. That is the trust every `invoke` already extends
     /// to the kernel, asserted once instead of at every access.
-    pub const unsafe fn new(base: u64, length: u64) -> Self {
-        Self { base, length }
+    pub const unsafe fn new(base: u64, length_bytes: u64) -> Self {
+        Self { base, length_bytes }
     }
 
-    /// **The `length` bytes at `offset`**, a window inside this one. Panics if they would run past it.
-    ///
-    /// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-10 (UTC) by lane/drivers-read-the-startup-page.
-    pub fn window(&self, offset: u64, length: u64) -> MappedWindow {
-        self.check(offset, length);
+    /// **The `length_bytes` bytes at `offset`**, a window inside this one. Panics if they would run past it.
+    pub fn window(&self, offset: u64, length_bytes: u64) -> MappedWindow {
+        self.check(offset, length_bytes);
         Self {
             base: self.base + offset,
-            length,
+            length_bytes,
         }
     }
 
@@ -104,9 +95,9 @@ impl MappedWindow {
         assert!(
             offset
                 .checked_add(size)
-                .is_some_and(|end| end <= self.length),
+                .is_some_and(|end| end <= self.length_bytes),
             "MappedWindow: offset {offset:#x}, size {size}, is outside the {}-byte window",
-            self.length
+            self.length_bytes
         );
     }
 
@@ -122,15 +113,12 @@ impl MappedWindow {
     ///
     /// # Panics
     /// If the access runs past the window, or `offset` is not a multiple of `T`'s alignment.
-    ///
-    /// Name: ratified 2026-11-20 (UTC), replacing `read`, which stays as a `doc(alias)`: the
-    /// access is volatile, as `core::ptr::read_volatile` is, and the name says so.
     #[doc(alias = "read")]
     pub fn read_volatile<T: WindowInteger>(&self, offset: u64) -> T {
         self.check(offset, core::mem::size_of::<T>() as u64);
         self.check_aligned(offset, core::mem::align_of::<T>() as u64);
         // SAFETY: `self.base + offset .. + size_of::<T>()` is inside the range `new`'s caller
-        // promised was mapped, and the bounds check above keeps it inside `self.length`. Volatile:
+        // promised was mapped, and the bounds check above keeps it inside `self.length_bytes`. Volatile:
         // a peer process or a device may write the same memory out from under an ordinary read.
         unsafe { core::ptr::read_volatile((self.base + offset) as *const T) }
     }
@@ -139,9 +127,6 @@ impl MappedWindow {
     ///
     /// # Panics
     /// As [`read_volatile`](Self::read_volatile).
-    ///
-    /// Name: ratified 2026-11-20 (UTC), replacing `write`, which stays as a `doc(alias)`, for the
-    /// same reason as `read_volatile`.
     #[doc(alias = "write")]
     pub fn write_volatile<T: WindowInteger>(&self, offset: u64, value: T) {
         self.check(offset, core::mem::size_of::<T>() as u64);
@@ -158,9 +143,6 @@ impl MappedWindow {
     /// is ordered by the fence and the call the caller makes to publish the bytes, as for its
     /// volatile writes; a peer writing the same bytes meanwhile makes the result a mix of both. See
     /// `docs/design.md`.
-    ///
-    /// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-10-20 (UTC) by lane/2451-cpu-matrix-rv64-budget, for
-    /// [`slice::copy_within`], whose argument order it keeps.
     pub fn copy_within(&self, source: u64, destination: u64, bytes: u64) {
         self.check(source, bytes);
         self.check(destination, bytes);
@@ -184,9 +166,6 @@ impl MappedWindow {
     /// reads the buffer after the bit. A peer or device writing the range during the copy makes
     /// the result a mix of old and new bytes; the caller's protocol rules that out. See
     /// `docs/design.md`.
-    ///
-    /// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-10-25 (UTC) by lane milestone/53-radon-receive-drain, for
-    /// [`slice::copy_from_slice`] seen from the slice's side.
     pub fn copy_to_slice(&self, offset: u64, output: &mut [u8]) {
         self.check(offset, output.len() as u64);
         // PAIR: no other fence. Compiler-only: keeps the copy after the caller's preceding
@@ -209,9 +188,6 @@ impl MappedWindow {
 
     /// **Copy `source` to offset `offset`**, with one bounds check for the whole range. Not volatile,
     /// fenced against the compiler on each side, as [`copy_to_slice`](Self::copy_to_slice).
-    ///
-    /// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-10-25 (UTC) by lane milestone/53-radon-receive-drain, for
-    /// [`slice::copy_from_slice`].
     pub fn copy_from_slice(&self, offset: u64, source: &[u8]) {
         self.check(offset, source.len() as u64);
         // PAIR: no other fence. Compiler-only: keeps the copy after the caller's preceding
@@ -241,24 +217,18 @@ impl MappedWindow {
     /// writes this range while the slice is alive. Callers get that from the IPC protocol's
     /// turn-taking (one side stages the page, then hands it off by a `SEND`/`receive`) rather than
     /// from a lock. A caller in a process with threads must say why none of them touches the range.
-    ///
-    /// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round
-    /// 9's question 2), with [`as_mut_slice`](Self::as_mut_slice). His words: "`as_slice` /
-    /// `as_mut_slice`". Refused `bytes`/`bytes_mut` (std spells this pair `as_slice`/`as_mut_slice`).
     pub unsafe fn as_slice(self) -> &'static [u8] {
         // SAFETY: forwarded from this function's own contract, verbatim.
-        unsafe { core::slice::from_raw_parts(self.base as *const u8, self.length as usize) }
+        unsafe { core::slice::from_raw_parts(self.base as *const u8, self.length_bytes as usize) }
     }
 
     /// The mutable twin of [`as_slice`](Self::as_slice); same contract, exclusive access besides.
     ///
     /// # Safety
     /// As [`as_slice`](Self::as_slice)'s.
-    ///
-    /// Name: ratified 2026-10-08 (calef, #1842), with [`as_slice`](Self::as_slice).
     pub unsafe fn as_mut_slice(self) -> &'static mut [u8] {
         // SAFETY: forwarded from this function's own contract, verbatim.
-        unsafe { core::slice::from_raw_parts_mut(self.base as *mut u8, self.length as usize) }
+        unsafe { core::slice::from_raw_parts_mut(self.base as *mut u8, self.length_bytes as usize) }
     }
 }
 
@@ -267,10 +237,8 @@ impl MappedWindow {
 ///
 /// For a driver whose doorbell is a direct store to a device-typed page in its own address space,
 /// with no system call between the ring stores and it: `dmb sy` on aarch64, `fence` on riscv64,
-/// `mfence` on x86_64. Stronger than [`crate::virtual_io::virtual_io_ring_barrier`], whose drivers notify
+/// `mfence` on `x86_64`. Stronger than [`crate::virtual_io::virtual_io_ring_barrier`], whose drivers notify
 /// through a system call, and not to be merged with it. See `docs/design.md`.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted by the lane for milestone 494 (a driver for the network card) on 2026-10-04.
 pub fn doorbell_barrier() {
     // No `nomem`. The Rust reference (Inline assembly, Options) defines it as a block that "does not
     // read or write to any memory accessible outside of the `asm!` block", which lets the compiler

@@ -3,24 +3,17 @@
 //! `moho_abi::system_call` generates from the method table.
 //!
 //! The crate root re-exports every public item, so each keeps its crate-root path.
-//!
-//! Name: ratified 2026-11-20 (UTC); first minted, lane maintainer/files-over-1500 (#2017), 2026-10-12 (UTC), for the module and
-//! the file. Named for the calls it holds, one module per seam of the old crate root; the pull
-//! request records no other name considered.
 
 /// **The one trap in this crate**, one per architecture, used by every system call: the number in
 /// `x8`/`a7`/`rax` and six words in both directions. No register survives: the kernel writes the
 /// first on every system call and some methods write up to the sixth, which goes in as zero so
-/// [`receive_message`] reads `0` unless the kernel labelled a death. Declared as an input only, the
+/// [`receive_message`] reads `0` unless the kernel labeled a death. Declared as an input only, the
 /// sixth register would let the compiler keep a live value in it across the trap. See
 /// `docs/design.md`.
 ///
 /// # Safety
 /// `svc`/`ecall` traps to the kernel. The kernel validates the capability and the method before
 /// acting; that is its whole job. The caller is trusting the kernel, not the other way around.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, `lane/hvf-spawn-destroy-gone`, 2026-10-05 (UTC): the trap every system call
-/// shares. It began as milestone 105 (the two forks)'s `invoke6`.
 #[cfg(target_arch = "aarch64")]
 pub(crate) unsafe fn trap6(number: u64, a: [u64; 6]) -> (u64, u64, u64, u64, u64, u64) {
     let (mut w0, mut w1, mut w2, mut w3, mut w4, mut w5): (u64, u64, u64, u64, u64, u64);
@@ -50,9 +43,6 @@ pub(crate) unsafe fn trap6(number: u64, a: [u64; 6]) -> (u64, u64, u64, u64, u64
 /// # Safety
 /// `ecall` traps to the kernel, which validates the capability and method before acting. Same
 /// contract as the aarch64 twin: the caller trusts the kernel, not the other way around.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, `lane/hvf-spawn-destroy-gone`, 2026-10-05 (UTC): the trap every system call
-/// shares. It began as milestone 105 (the two forks)'s `invoke6`.
 #[cfg(target_arch = "riscv64")]
 pub(crate) unsafe fn trap6(number: u64, a: [u64; 6]) -> (u64, u64, u64, u64, u64, u64) {
     let (mut w0, mut w1, mut w2, mut w3, mut w4, mut w5): (u64, u64, u64, u64, u64, u64);
@@ -83,9 +73,6 @@ pub(crate) unsafe fn trap6(number: u64, a: [u64; 6]) -> (u64, u64, u64, u64, u64
 /// # Safety
 /// `system_call` traps to the kernel, which validates the capability and method before acting. Same
 /// contract as the aarch64 twin: the caller trusts the kernel, not the other way around.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, `lane/hvf-spawn-destroy-gone`, 2026-10-05 (UTC): the trap every system call
-/// shares. It began as milestone 105 (the two forks)'s `invoke6`.
 #[cfg(target_arch = "x86_64")]
 pub(crate) unsafe fn trap6(number: u64, a: [u64; 6]) -> (u64, u64, u64, u64, u64, u64) {
     let (mut w0, mut w1, mut w2, mut w3, mut w4, mut w5): (u64, u64, u64, u64, u64, u64);
@@ -117,8 +104,6 @@ pub(crate) unsafe fn trap6(number: u64, a: [u64; 6]) -> (u64, u64, u64, u64, u64
 /// # Safety
 /// `trap6`'s: the kernel validates the capability and the method before acting. A caller that
 /// passes `SYSTEM_CALL_EXIT` does not come back.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, milestone 779's lane, 2026-10-06 (UTC).
 pub unsafe fn raw_system_call(number: u64, words: [u64; 6]) -> [u64; 6] {
     // SAFETY: forwarded from this function's own contract.
     let (w0, w1, w2, w3, w4, w5) = unsafe { trap6(number, words) };
@@ -134,9 +119,6 @@ pub unsafe fn raw_system_call(number: u64, words: [u64; 6]) -> [u64; 6] {
 ///
 /// # Safety
 /// [`trap6`]'s: the kernel validates the capability and the method before acting.
-///
-/// Name: provisional: the trap, taking a call. Considered
-/// `invoke_call` (refused: the table's calls include the four that are not `SYSTEM_CALL_INVOKE`).
 #[inline(always)]
 pub(crate) unsafe fn trap_call<A>(call: moho_abi::system_call::Call<A>) -> [u64; 6] {
     // SAFETY: forwarded from this function's own contract.

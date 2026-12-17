@@ -9,11 +9,6 @@
 /// `READ_REGISTER` at `offset` on the `VirtualIo` capability in `virtual_io_slot`. Reads are DMA-safe, so any
 /// aligned register in the device's own slot. Returns the register value, or a negative
 /// `moho_abi::Error`.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2), with [`write_register`], [`setup_queue`] and [`notify`]. His words: "Yes". Refused
-/// `virtio_read_reg` (round 7's provisional name; the module already says virtio, and reg is an
-/// abbreviation).
 pub fn read_register(virtual_io_slot: u64, offset: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the VirtualIo capability before it reads the
     // register and refuses an offset outside the device's slot.
@@ -28,10 +23,6 @@ pub fn read_register(virtual_io_slot: u64, offset: u64) -> i64 {
 /// `WRITE_REGISTER` `value` at `offset` on the `VirtualIo` capability in `virtual_io_slot`. `0` on success; a
 /// negative `moho_abi::Error` (`NotPermitted` for a queue-address or notify register, which only
 /// [`setup_queue`]/[`notify`] may touch).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2), with [`read_register`]. His words: "Yes". Refused `virtio_write_reg` (round 7's
-/// provisional name).
 pub fn write_register(virtual_io_slot: u64, offset: u64, value: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the VirtualIo capability and refuses any register
     // this call is not DMA-safe to write.
@@ -49,10 +40,6 @@ pub fn write_register(virtual_io_slot: u64, offset: u64, value: u64) -> i64 {
 /// ring addresses to the fixed offsets of that queue's ring block in the driver's own DMA region;
 /// the driver never chooses them. `0` on success; a negative `moho_abi::Error` (`BadQueue`/`WrongObject`
 /// if `queue` is out of range or the block does not fit the region).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2), with [`read_register`]. His words: "Yes". Refused `virtio_setup_queue` (round 7's
-/// provisional name).
 pub fn setup_queue(virtual_io_slot: u64, descriptors: u64, queue: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the VirtualIo capability, `queue`, and that the
     // ring block fits the driver's DMA region before it programs anything.
@@ -68,10 +55,6 @@ pub fn setup_queue(virtual_io_slot: u64, descriptors: u64, queue: u64) -> i64 {
 /// `NOTIFY` the device that virtqueue `queue` has new descriptors, on the `VirtualIo` capability in
 /// `virtual_io_slot`. `0` on success; a negative `moho_abi::Error` (`DeviceRefused` if a newly-published
 /// descriptor points outside the driver's DMA region, in which case the device is not told to go).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2), with [`read_register`]. His words: "Yes". Refused `virtio_notify` (round 7's
-/// provisional name).
 pub fn notify(virtual_io_slot: u64, queue: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates every published descriptor on `queue` against the
     // driver's own high-water mark before it lets the device see them.
@@ -88,8 +71,6 @@ pub fn notify(virtual_io_slot: u64, queue: u64) -> i64 {
 /// barrier Linux's `writel` takes, since `dmb ish` orders against other CPUs only; `fence w,o` on
 /// riscv64; on `x86_64` the device mapping is uncacheable and total store ordering (TSO) keeps the stores in order, so
 /// only a compiler fence is needed.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-11 (UTC) by lane/1062-virtio-direct-transport.
 pub fn doorbell_barrier() {
     // SAFETY: a barrier has no operands and cannot be unsound; it only constrains ordering.
     #[cfg(target_arch = "aarch64")]
@@ -119,11 +100,6 @@ pub fn doorbell_barrier() {
 ///
 /// `dmb ish` on aarch64, `fence` on riscv64; on `x86_64`, TSO and a serializing system call leave only a
 /// compiler fence to supply. A fourth architecture fails to build rather than run unordered.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, the lane for milestone 186 (derive the architecture list), #1143, 2026-09-23
-/// (UTC); marker written 2026-10-12 (UTC). Milestone 139 (drive the unsafe count down) round 11
-/// recorded it as outside calef's 2026-10-08 (UTC) renames of this module's wrappers. No other
-/// name is recorded.
 #[doc(alias = "virtio")]
 pub fn virtual_io_ring_barrier() {
     // No `nomem`. The Rust reference (Inline assembly, Options) defines it as a block that "does not

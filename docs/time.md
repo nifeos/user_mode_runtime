@@ -60,7 +60,7 @@ that page does need a capability.
 compare across machines. aarch64 counts core cycles at exception level 0 (EL0) and exception level 1 (EL1) under the `PMCCFILTR_EL0` of zero
 the kernel writes on every core. riscv64's `cycle` is `mcycle`, every privilege mode. `x86_64`'s time-stamp counter (TSC)
 counts reference cycles at a constant rate. A difference of two reads means something only when
-both were taken on the same core, because the aarch64 and riscv64 counters are per core and start at
+both reads happened on the same core, because the aarch64 and riscv64 counters are per core and start at
 different times.
 
 On aarch64 and riscv64 the instruction traps unless the kernel opened `PMUSERENR_EL0` or
@@ -79,16 +79,17 @@ architectures.
 
 `current_cpu` is a plain load from a per-thread page. A thread observing itself reads a page, and a
 thread observing another asks with a survey selector. The consumer is a memory allocator keeping a
-per-CPU cache, which asks once per allocation, and a crossing into the kernel at that rate cannot be
-amortized away. `moho_abi::current_cpu` carries the layout, the ordering argument and why this is
+per-CPU cache, which asks once per allocation, and it cannot amortize a crossing into the kernel at
+that rate. `moho_abi::current_cpu` carries the layout, the ordering argument and why this is
 not a register on any of the three targets.
 
-The answer can be stale before it is used, because the kernel may migrate the thread the instruction
+The answer can go stale before use, because the kernel may migrate the thread the instruction
 after the load. A per-CPU cache built on it must be correct when the answer is the previous core's,
 and merely faster when it is not. Linux solves this with `rseq`'s restartable sequences, which this
 kernel does not have. The value is a CPU id, not an index into anything counted. The VisionFive 2's
 online set is `{1, 2, 3}`, so a per-CPU array sized by a core count misses a core. Size it by
 `moho_abi::current_cpu::CPU_ID_BOUND`.
 
-Every address space that runs a thread gets the page, mapped when a thread is bound to it. The
+Every address space that runs a thread gets the page, which the kernel maps when it binds a thread
+to it. The
 space with no page is one with no thread in it, which has nothing to ask.

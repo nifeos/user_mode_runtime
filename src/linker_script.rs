@@ -1,7 +1,5 @@
 //! **The linker script and the address-space map agree**: `link.ld`, which this crate delivers to
 //! every program through `build.rs`, links at `moho_abi::layout::IMAGE_BASE_VIRTUAL_ADDRESS`.
-//!
-//! Name: ratified 2026-11-20 (UTC). A test-only module, named for the file it checks.
 
 use std::vec::Vec;
 

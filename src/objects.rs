@@ -2,17 +2,14 @@
 //! address-space mappings, thread control blocks configured and started, and deleting a capability.
 //!
 //! The crate root re-exports every public item, so each keeps its crate-root path.
-//!
-//! Name: ratified 2026-11-20 (UTC); first minted, lane maintainer/files-over-1500 (#2017), 2026-10-12 (UTC), for the module and
-//! the file. Named for the calls it holds, one module per seam of the old crate root; the pull
-//! request records no other name considered.
 
 use moho_abi::system_call as typed;
 
 use crate::system_call::trap_call;
 
 /// **Map the `PageFrame` capability in `frame_slot` at `virtual_address`**, drawing the page tables from the untyped
-/// in `memory_region_slot`. `true` if the page is now there.
+/// in `memory_region_slot`. `true` if the page is now there. (`map_page_frame`, the capability kernel's
+/// `PageFrame::MAP` method)
 ///
 /// The verb a process that holds a page uses to put it in its own address space. Unlike a page
 /// wired in at spawn, the mapping is in the revocation database, so `PageFrame::REVOKE` can take it
@@ -21,6 +18,7 @@ use crate::system_call::trap_call;
 /// `writable` needs `WRITE` on the frame; a read-only mapping needs `READ`. A caller handed a
 /// narrowed view that asks for more than it holds gets `false` and no mapping, which is the rights
 /// ladder doing its job rather than an error to route around.
+#[doc(alias = "map page frame")]
 pub fn map_page_frame(
     frame_slot: u64,
     virtual_address: u64,
@@ -53,10 +51,6 @@ pub fn map_page_frame(
 /// One copy for every program that probes a slot before it uses it, rather than one per program:
 /// a pure wrapper over a system call, the shape the crate root describes.
 ///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify ... `is_granted`." Refused `holds_capability` (the
-/// boolean-predicate worklist had already given this probe its `is_` shape).
-///
 /// Relies on the kernel resolving the slot before it checks the object's kind, so an empty slot
 /// answers `NoSuchSlot` whatever it would otherwise have been asked.
 pub fn is_granted(slot: u64) -> bool {
@@ -73,10 +67,6 @@ pub fn is_granted(slot: u64) -> bool {
 /// `RETYPE` one page out of the untyped in `memory_region_slot` into a `PageFrame` capability the
 /// caller now holds. Returns the slot the frame landed in, or a negative `moho_abi::Error`
 /// (`OutOfMemory` when the untyped is exhausted or the caller's table is full).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2), with [`retype_into_kernel_object`]. His words: "`retype_into_page_frame` and
-/// `retype_into_kernel_object`". Refused `retype_page_frame` (round 7's provisional name).
 pub fn retype_into_page_frame(memory_region_slot: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the untyped capability and its remaining budget.
     unsafe { trap_call(typed::memory_region::retype(memory_region_slot, 0))[0] as i64 }
@@ -88,9 +78,6 @@ pub fn retype_into_page_frame(memory_region_slot: u64) -> i64 {
 ///
 /// **The one call site in this crate that passes a count other than `0`**: every other `RETYPE`
 /// passes `0`, so a caller cannot ask for a run by accident through a raw `invoke`.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted (the lane for milestone 23 (a capability-routed component OS with live
-/// replacement), 2026-09-26).
 pub fn retype_page_frame_run(memory_region_slot: u64, pages: u64) -> i64 {
     // SAFETY: as `retype_into_page_frame`; the kernel checks the count against the remaining budget.
     unsafe { trap_call(typed::memory_region::retype(memory_region_slot, pages))[0] as i64 }
@@ -110,11 +97,6 @@ pub fn slice_page_frame(frame_slot: u64, first: u64, count: u64) -> i64 {
 /// object, or a negative `moho_abi::Error` (`OutOfMemory` when the untyped is exhausted,
 /// `SystemTableFull` when the kernel's table for the kind is full, `TableFull` when the caller's
 /// is). An unknown `object_type` faults the caller (`moho_abi::fault::EVENT_ARGUMENT`).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2), with [`retype_into_page_frame`]. His words: "`retype_into_page_frame` and
-/// `retype_into_kernel_object`". Refused `retype_object` (round 7's provisional name),
-/// `retype_kernel_object` (ratified earlier the same day, then superseded by this ruling).
 pub fn retype_into_kernel_object(region: u64, object_type: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the untyped, the object_type and the budget before it
     // touches a page.
@@ -132,11 +114,6 @@ pub fn retype_into_kernel_object(region: u64, object_type: u64) -> i64 {
 /// untyped. Returns the slot holding a full-rights capability to the child, or a negative
 /// `moho_abi::Error` (`NotPermitted` without `WRITE`, `OutOfMemory` when the budget or a table is
 /// exhausted).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify `split_memory_region`, `destroy_memory_region`,
-/// `map_memory_region_page`, `revoke_page_frame`, ..." Refused `split_region` (round 7's
-/// provisional name; the object is a memory region).
 pub fn split_memory_region(memory_region_slot: u64, pages: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates `WRITE` and the remaining budget before it splits
     // anything off.
@@ -147,11 +124,6 @@ pub fn split_memory_region(memory_region_slot: u64, pages: u64) -> i64 {
 /// (object revocation, the region-owner's half). `0` on success; a negative `moho_abi::Error`
 /// (`WrongState` while a live thread still occupies it, or if it has been `SPLIT` into children;
 /// `NotPermitted` without `WRITE`).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify `split_memory_region`, `destroy_memory_region`,
-/// `map_memory_region_page`, `revoke_page_frame`, ..." Refused `destroy_region` (round 7's
-/// provisional name).
 pub fn destroy_memory_region(memory_region_slot: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates `WRITE` and that nothing still occupies or splits
     // from the region before it reclaims anything.
@@ -164,8 +136,6 @@ pub fn destroy_memory_region(memory_region_slot: u64) -> i64 {
 /// in the subtree has not yet ended, or a run in it is in flight, and the call is then safe to
 /// repeat until it answers `0`; `NotPermitted` without `WRITE`. The first call closes the subtree,
 /// refused or not, so nothing new is built in it.
-///
-/// Name: provisional, minted 2026-12-10 (UTC) by lane/memory-region-destroy-subtree.
 pub fn destroy_memory_region_subtree(memory_region_slot: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates `WRITE` and refuses, leaving the subtree closed,
     // while anything in it still runs.
@@ -175,8 +145,6 @@ pub fn destroy_memory_region_subtree(memory_region_slot: u64) -> i64 {
 /// `USAGE`: how many pages of the region in `memory_region_slot` are spent on `record`, one of
 /// [`moho_abi::usage`]'s selectors. The page count, or a negative `moho_abi::Error` (`NotPermitted` without
 /// `ENUMERATE`). An unknown record faults the caller (`moho_abi::fault::EVENT_ARGUMENT`).
-///
-/// Name: ratified 2026-11-20 (UTC). The method and its object, the shape [`split_memory_region`] has.
 pub fn memory_region_usage(memory_region_slot: u64, record: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. USAGE reads one record and writes nothing of the caller's; the kernel
     // validates `ENUMERATE` and the record before it answers.
@@ -190,11 +158,6 @@ pub fn memory_region_usage(memory_region_slot: u64, record: u64) -> i64 {
 /// The one-step twin of [`retype_into_page_frame`] followed by [`map_page_frame`]: this never produces
 /// a `PageFrame` capability the caller can delegate or revoke, it just spends the untyped's budget
 /// directly on a mapped page.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify `split_memory_region`, `destroy_memory_region`,
-/// `map_memory_region_page`, `revoke_page_frame`, ..." Refused `map_region_page` (round 7's
-/// provisional name).
 pub fn map_memory_region_page(memory_region_slot: u64, virtual_address: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the untyped, the address, and maps a fresh page
     // from its own budget.
@@ -210,11 +173,6 @@ pub fn map_memory_region_page(memory_region_slot: u64, virtual_address: u64) -> 
 /// `REVOKE` the `PageFrame` in `frame_slot`: un-share it (or, on a device capability, take it back;
 /// see `moho_abi::page_frame::REVOKE`'s own doc for the asymmetry). `0` on success; a negative
 /// `moho_abi::Error` (`NotPermitted` without `GRANT`).
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify `split_memory_region`, `destroy_memory_region`,
-/// `map_memory_region_page`, `revoke_page_frame`, ..." Refused `revoke_frame` (round 7's
-/// provisional name; the kernel already spells the object `page_frame`).
 pub fn revoke_page_frame(frame_slot: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates `GRANT` before it unmaps and deletes every
     // capability to the page.
@@ -229,10 +187,6 @@ pub fn revoke_page_frame(frame_slot: u64) -> i64 {
 /// `WRITE`, the frame's rights against `mode`, and the address before it touches a page table. A
 /// caller racing what this changes has a bug in its own code, not a Rust-safety obligation. See
 /// `docs/design.md`.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify `retype_kernel_object` `address_space_layout_into`." Refused
-/// `map_into` (round 7's provisional name; the method is `address_space::MAP_INTO`).
 pub fn address_space_layout_into(
     virtual_address_space_slot: u64,
     virtual_address: u64,
@@ -258,10 +212,6 @@ pub fn address_space_layout_into(
 /// Safe for the reason [`address_space_layout_into`] is: the kernel checks the capability's `WRITE`
 /// and the address, and changes nothing on a refusal. A caller that still reads the page afterward
 /// faults, which is its own bug, not a Rust-safety obligation.
-///
-/// Name: provisional, minted by lane `maintainer/unmap-through-wrapper`, the counterpart of
-/// [`address_space_layout_into`] for `address_space::UNMAP`. Considered `address_space_unmap`
-/// (refused: the template's abbreviation gate does not count `unmap` as a word).
 pub fn address_space_remove_page(virtual_address_space_slot: u64, virtual_address: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the address-space capability's `WRITE` and the
     // address before it touches a page table.
@@ -277,12 +227,6 @@ pub fn address_space_remove_page(virtual_address_space_slot: u64, virtual_addres
 /// child TCB's capability table. `target = 0` places it in the first free slot; `target = n` places
 /// it in slot `n - 1` (see `moho_abi::thread_control_block::CAPABILITY_INSERT`'s own doc for the supervision-slot
 /// use of an explicit target). Returns the slot it landed in, or a negative `moho_abi::Error`.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify ... `thread_control_block_capability_insert`,
-/// `thread_control_block_configure`, `thread_control_block_start`, ..." Refused `tcb_cap_insert`
-/// (round 7's provisional name; §154 (the acronym test is whether the phrase is spoken) spells out
-/// thread control block, and capability is spelled out).
 pub fn thread_control_block_capability_insert(
     thread_control_block_slot: u64,
     capability_slot: u64,
@@ -307,11 +251,6 @@ pub fn thread_control_block_capability_insert(
 /// the thread runs. On success, the address of the child's current-CPU page, which lets several
 /// threads share one address space, never negative; a negative `moho_abi::Error` otherwise, `WrongObject` for a space already
 /// bound.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify ... `thread_control_block_capability_insert`,
-/// `thread_control_block_configure`, `thread_control_block_start`, ..." Refused `tcb_configure`
-/// (round 7's provisional name).
 pub fn thread_control_block_configure(
     thread_control_block_slot: u64,
     entry: u64,
@@ -336,11 +275,6 @@ pub fn thread_control_block_configure(
 /// instruction, the kernel-side spelling of "this thread's input"; the kernel forwards all four
 /// unconditionally. A caller with nothing to pass sends zeros. Refuses a half-built thread (no bound address space, or no entry). `0` on
 /// success; a negative `moho_abi::Error`.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify ... `thread_control_block_capability_insert`,
-/// `thread_control_block_configure`, `thread_control_block_start`, ..." Refused `tcb_start` (round
-/// 7's provisional name).
 pub fn thread_control_block_start(
     thread_control_block_slot: u64,
     argument_zero: u64,
@@ -364,8 +298,6 @@ pub fn thread_control_block_start(
 /// `SUSPEND`: stop the thread whose TCB is in `thread_control_block_slot` until a [`thread_control_block_resume`],
 /// keeping its registers. Silent: nobody is told. When this returns 0 the thread
 /// is off every core. `0` on success; a negative `moho_abi::Error`.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted (lane/48-tcb-suspend-resume, 2026-10-18 UTC).
 pub fn thread_control_block_suspend(thread_control_block_slot: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates `WRITE`; nothing in this address space changes.
     unsafe {
@@ -377,8 +309,6 @@ pub fn thread_control_block_suspend(thread_control_block_slot: u64) -> i64 {
 
 /// `RESUME`: let the thread whose TCB is in `thread_control_block_slot` run on from where it was suspended
 /// `0` on success, also when it was not suspended; a negative `moho_abi::Error`.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted (lane/48-tcb-suspend-resume, 2026-10-18 UTC).
 pub fn thread_control_block_resume(thread_control_block_slot: u64) -> i64 {
     // SAFETY: as `thread_control_block_suspend`.
     unsafe {
@@ -392,9 +322,6 @@ pub fn thread_control_block_resume(thread_control_block_slot: u64) -> i64 {
 /// slot is a no-op. A program that retypes many objects (a loader, a spawner) frees each slot as
 /// soon as it is done with it, so its fixed capability table does not fill. Through the six-word
 /// trap for [`yield_now`](crate::yield_now)'s reason: the kernel answers in the register `slot` went in on.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-10-27 (UTC) by lane capability-sweep-6. Spelled out from
-/// `cap_delete` under the capability ruling of 2026-10-06 (UTC).
 pub fn capability_delete(slot: u64) {
     // SAFETY: SYSTEM_CALL_CAPABILITY_DELETE frees a slot in the caller's own capability table, nothing to clean up.
     let _ = unsafe { trap_call(typed::capability_delete(slot)) };

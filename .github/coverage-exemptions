@@ -2,3 +2,13 @@
 #   src/boot.rs # runs on bare metal only; the host build never links it
 # An exemption is a marked exception. A path no longer reported by lcov is reported as a finding,
 # so this list can only shrink.
+src/child_stub.rs # 66%: the three target-specific stubs carry arm-only instructions; the host test decodes each architecture's bytes
+src/clock.rs # 33%: reads the current-CPU page and the cycle counter, which only the kernel supplies; host tests cover the conversion arithmetic
+src/devices.rs # 0%: x86 port I/O instructions, which no host test executes
+src/entropy.rs # 0%: calls the entropy endpoint; host tests cannot make a system call
+src/initial_ramdisk.rs # 0%: reads the kernel-mapped initial ramdisk page
+src/inter_process_communication.rs # 36%: the send, receive and reply wrappers trap to the kernel; host tests cover the reply decoder
+src/objects.rs # 0%: capability and address-space wrappers trap to the kernel
+src/process.rs # 0%: process lifecycle wrappers trap to the kernel
+src/system_call.rs # 0%: the trap instruction wrappers run only under the kernel
+src/virtual_io.rs # 0%: virtual I/O wrappers trap to the kernel

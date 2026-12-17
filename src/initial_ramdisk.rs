@@ -6,9 +6,6 @@
 //! [`bytes`] holds the one assertion that the kernel mapped it, so each `_start` does not write
 //! its own. See `docs/design.md`.
 
-//! Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-//! question 2), with [`bytes`]. His words: "Yes". Refused `initrd` (round 6's provisional name).
-
 //! # Examples
 //! Bare-metal only, like the rest of this crate (see the crate-level doc for why this is `no_run`).
 //!
@@ -36,10 +33,6 @@ pub use moho_abi::layout::INITIAL_RAMDISK_VIRTUAL_ADDRESS;
 /// every process, which is what makes the `'static` lifetime honest. The caller must pass the
 /// `length` its own `_start` actually received: no type can check that, so the obligation stays a
 /// sentence rather than an `assert!`.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2), with its module. His words: "Yes". Refused `initrd_bytes` (round 6's provisional
-/// name).
 pub unsafe fn bytes(length: u64) -> &'static [u8] {
     // SAFETY: forwarded from this function's own contract, verbatim.
     unsafe {

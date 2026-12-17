@@ -6,11 +6,10 @@ where it expected an argument.
 
 Expected to fail: the test's `w1` assertion on the delegation, with 7 against 11.
 
-diff --git a/crates/user_mode_runtime/src/inter_process_communication.rs b/crates/user_mode_runtime/src/inter_process_communication.rs
-index 13d8828ab7..5060a7d3f4 100644
---- a/crates/user_mode_runtime/src/inter_process_communication.rs
-+++ b/crates/user_mode_runtime/src/inter_process_communication.rs
-@@ -249,8 +249,8 @@ fn received_from_capability_registers(registers: &[u64; 6]) -> Received {
+diff --git a/src/inter_process_communication.rs b/src/inter_process_communication.rs
+--- a/src/inter_process_communication.rs
++++ b/src/inter_process_communication.rs
+@@ -229,8 +229,8 @@
      } else {
          Received::Message(Message {
              w0: registers[0],

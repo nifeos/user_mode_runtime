@@ -2,10 +2,6 @@
 //! counts, the current CPU, and monotonic nanoseconds.
 //!
 //! The crate root re-exports every public item, so each keeps its crate-root path.
-//!
-//! Name: ratified 2026-11-20 (UTC); first minted, lane maintainer/files-over-1500 (#2017), 2026-10-12 (UTC), for the module and
-//! the file. Named for the calls it holds, one module per seam of the old crate root; the pull
-//! request records no other name considered.
 
 use moho_abi::cycle_counter::CycleMeaning;
 
@@ -31,9 +27,6 @@ const _: () = {
 /// The virtual counter, `CNTVCT_EL0`: a monotonic tick count for self-timing. Readable at EL0 only
 /// because the kernel sets `CNTKCTL_EL1.EL0VCTEN` when it starts the timer on each core; the
 /// read is a plain register move, no system call. Pair with [`counter_hertz`] to turn tick deltas into seconds.
-///
-/// Name: ratified 2026-11-20 (UTC), replacing `now`, which stays as a `doc(alias)`: it returns
-/// ticks, not a time, and the name says ticks.
 #[cfg(target_arch = "aarch64")]
 #[doc(alias = "now")]
 pub fn counter_ticks() -> u64 {
@@ -48,9 +41,6 @@ pub fn counter_ticks() -> u64 {
 /// The monotonic tick count (RISC-V): `rdtime`, which reads the `time` control and status register (CSR). Readable from U-mode
 /// only because the kernel sets `scounteren.TM` in its per-hart timer init. Pair with [`counter_hertz`]
 /// to get seconds.
-///
-/// Name: ratified 2026-11-20 (UTC), replacing `now`, which stays as a `doc(alias)`: it returns
-/// ticks, not a time, and the name says ticks.
 #[cfg(target_arch = "riscv64")]
 #[doc(alias = "now")]
 pub fn counter_ticks() -> u64 {
@@ -69,8 +59,6 @@ pub fn counter_ticks() -> u64 {
 /// If the register reads zero, as it does on firmware that never programmed it: see
 /// [`counter_hertz_checked`], which is this without the panic. The other two architectures read a page the
 /// kernel fills and report "unknown" the same way.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 #[cfg(target_arch = "aarch64")]
 pub fn counter_hertz() -> u64 {
     counter_hertz_checked().expect(
@@ -81,8 +69,6 @@ pub fn counter_hertz() -> u64 {
 /// The counter frequency in Hz, or `None` if this process cannot know it (aarch64: `CNTFRQ_EL0`
 /// reads zero, which firmware that never programmed it leaves behind, and a rate of zero would
 /// divide by zero in [`monotonic_nanoseconds`]).
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 #[cfg(target_arch = "aarch64")]
 pub fn counter_hertz_checked() -> Option<u64> {
     let f: u64;
@@ -98,12 +84,10 @@ pub fn counter_hertz_checked() -> Option<u64> {
 ///
 /// RISC-V has no register that reports the timebase, so the kernel reads the device tree's
 /// `/cpus/timebase-frequency` on the boot hart and publishes it on that page. No constant stands
-/// in: a VisionFive 2 runs its `time` register at 4 megahertz. See `docs/time.md`.
+/// in: a `VisionFive 2` runs its `time` register at 4 megahertz. See `docs/time.md`.
 ///
 /// # Panics
 /// If the rate is unknown: see [`counter_hertz_checked`], which is this without the panic.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 #[cfg(target_arch = "riscv64")]
 pub fn counter_hertz() -> u64 {
     counter_hertz_checked().expect(
@@ -115,8 +99,6 @@ pub fn counter_hertz() -> u64 {
 /// page carrying a rate outside the plausible band. See [`counter_hertz`]
 /// for where the number comes from and [`counter_hertz_checked`]'s `x86_64` twin for why "unknown" is a
 /// state worth representing rather than papering over.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 #[cfg(target_arch = "riscv64")]
 pub fn counter_hertz_checked() -> Option<u64> {
     // SAFETY: every path that builds a riscv64 process maps a page (real, or zeroed when the rate
@@ -132,9 +114,6 @@ pub fn counter_hertz_checked() -> Option<u64> {
 /// at reset and the kernel never sets it. `rdtsc` answers in `edx:eax`, so this joins the halves;
 /// one `out(reg)` would read only the low half. Not serialized: the reordering window is tens of
 /// cycles. See `docs/time.md`.
-///
-/// Name: ratified 2026-11-20 (UTC), replacing `now`, which stays as a `doc(alias)`: it returns
-/// ticks, not a time, and the name says ticks.
 ///
 /// # BUGS
 /// - The time stamp counter (TSC) is ambient, so every ring-3 program holds a fine timing instrument it was never
@@ -160,8 +139,6 @@ pub fn counter_ticks() -> u64 {
 /// # Panics
 /// If the rate is unknown (a zeroed or unrecognized page), rather than guessing one: the panic
 /// traps (see [`trap`](crate::trap)) and the kernel kills the process. [`counter_hertz_checked`] does not panic.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 #[cfg(target_arch = "x86_64")]
 pub fn counter_hertz() -> u64 {
     counter_hertz_checked().expect(
@@ -174,8 +151,6 @@ pub fn counter_hertz() -> u64 {
 /// magic does not match, or one carrying a rate outside
 /// [`moho_abi::counter_frequency::is_plausible`]'s band. See [`counter_hertz`] for where the number comes from and why the
 /// unchecked twin refuses rather than substituting a constant.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 #[cfg(target_arch = "x86_64")]
 pub fn counter_hertz_checked() -> Option<u64> {
     // SAFETY: every path that builds an x86_64 process maps a page (real, or zeroed when the rate
@@ -192,10 +167,6 @@ pub fn counter_hertz_checked() -> Option<u64> {
 /// The count alone is not a quantity a reader can compare across machines: aarch64 and riscv64
 /// count core cycles (over different privilege levels), and `x86_64` counts reference cycles at a
 /// constant rate. So the count never travels without its [`CycleMeaning`].
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted by the lane for milestone 353 (the aarch64 half of 74) on 2026-10-07
-/// (UTC), the noun for what
-/// [`cycle_reading`] returns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CycleReading {
     /// The raw counter value. **Only a difference of two reads means anything**, and only when
@@ -236,10 +207,6 @@ pub struct CycleReading {
 /// - riscv64's `cycle` is `mcycle`, and the kernel's probe may hold `hpmcounter3`; a program has
 ///   no way yet to ask whether it may read the counter.
 /// - Under QEMU every count is emulator time, never a measurement of a core.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted by milestone 353's lane on 2026-10-07 (UTC), Rust's getter shape.
-/// Refused `cycles` (the kernel's `arch::pmu::cycles` means core cycles, and the TSC is not).
-/// Refused `read_cycle_counter` (a verb, and the fixture's private name).
 pub fn cycle_reading() -> CycleReading {
     CycleReading {
         count: read_cycle_counter(),
@@ -333,9 +300,6 @@ fn own_current_cpu_page() -> moho_abi::current_cpu::CurrentCpuPage {
 /// deadline fires at the first tick at or after it, so a program that must not lose a tick to a
 /// sleep reads this rather than assuming the kernel's rate
 /// (`moho_abi::current_cpu::CurrentCpuPage::tick_hertz`).
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-10-21 (UTC) by milestone 53 (the board's own peripherals)'s
-/// receive-rate lane.
 pub fn tick_hertz() -> Option<core::num::NonZeroU64> {
     own_current_cpu_page().tick_hertz().ok()
 }
@@ -364,7 +328,7 @@ mod tests {
     use super::ticks_to_nanoseconds;
 
     #[test]
-    fn one_second_of_ticks_is_one_billion_nanoseconds() {
+    fn a_period_of_ticks_is_one_billion_nanoseconds() {
         assert_eq!(ticks_to_nanoseconds(62_500_000, 62_500_000), 1_000_000_000);
     }
 

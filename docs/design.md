@@ -33,7 +33,7 @@ three return in the first argument register, and every signature and `moho_abi` 
 
 `x86_64` costs more in three places. `syscall` clobbers `rcx` and `r11` at every site, `rdtsc`
 answers in two halves, and there is no architected counter frequency, so `counter_hertz` reads a
-page the kernel fills and panics when the page is zeroed or unrecognized.
+page the kernel fills and panics when the page carries zero or an unrecognized value.
 
 ## The trap
 
@@ -52,7 +52,7 @@ only, the register would let the compiler keep a live value in it across the tra
 
 On `x86_64`, two operands have no counterpart on the other architectures, and the instruction
 forces both. `syscall` writes the return address into `rcx` and the caller's `RFLAGS` into `r11`,
-so both are declared clobbered. A version without them compiles, then corrupts whichever local the
+so the wrapper declares both clobbered. A version without them compiles, then corrupts whichever local the
 register allocator had put there. `r10` carries the fourth word in place of the `rcx` the C calling convention uses, for
 the same reason. `options(nostack)` still holds, because `syscall` does not push, which is also why
 the kernel's entry path parks `rsp` by hand.
@@ -85,7 +85,7 @@ child that traps is therefore legible as having failed, and one that exits is no
 the trap path, or it misreports what happened.
 
 The trap instruction is `brk #0` on aarch64, `ebreak` on riscv64 and `ud2` on `x86_64`. The
-`x86_64` arm's `SAFETY` comment says why `int3` cannot be used from ring 3 here. Both functions end
+`x86_64` arm's `SAFETY` comment says why ring 3 cannot use `int3` here. Both functions end
 in a spin that never runs and exists only to satisfy `-> !`. `trap` spins rather than calling
 `exit`, because `exit` would turn an impossible return into a clean-looking death.
 
@@ -119,8 +119,8 @@ targets.
 `copy_within` serves a caller moving a block of its own pixels, a terminal's scroll. A
 word-at-a-time loop at opt-level 0 costs a call, a bounds check and a volatile access per word:
 349,440 of them for one scroll of a 1120x624 scanout. The copy is not volatile and is safe anyway,
-because no reference is formed. What a peer or device reads afterwards is ordered by the fence and
-the call the caller makes to publish the bytes, as for its volatile writes.
+because no reference forms. The fence and the call the caller makes to publish the bytes order
+what a peer or device reads afterwards, as for its volatile writes.
 
 `copy_to_slice` and `copy_from_slice` move a block between the window and ordinary memory, for the
 same reason. A network stack moves every received byte through a DMA buffer and a socket's frame,
@@ -141,8 +141,8 @@ aarch64 and riscv64 are weakly ordered, so both the machine and the compiler nee
 instruction. `dmb ish` orders the inner shareable domain, where a coherent DMA agent observes.
 RISC-V takes one full `fence`, the conservative choice.
 
-`x86_64` is total store order (TSO). The orderings this barrier is asked for are store-store (descriptor before index,
-index before notify) and load-load (used index before payload). The machine already guarantees both
+`x86_64` is total store order (TSO). Callers ask this barrier for store-store (descriptor before
+index, index before notify) and load-load (used index before payload) orderings. The machine already guarantees both
 for the write-back memory a coherent device shares. The store-load case TSO does not give is not
 reachable here, because every notify and register access in these drivers leaves through a system
 call instruction, which is serializing. So on `x86_64` the compiler is the whole exposure, and
@@ -155,8 +155,7 @@ fallback.
 
 `doorbell_barrier` is the stronger barrier, for a driver whose doorbell is a direct store to a
 device-typed page in its own address space with no system call in between. It is `dmb sy`, `fence`
-and `mfence`. It must not be merged with `virtual_io_ring_barrier`, whose drivers notify through a
-system call.
+and `mfence`. Keep it apart from `virtual_io_ring_barrier`, whose drivers notify through a system call.
 
 ### The initial ramdisk
 
@@ -174,18 +173,18 @@ type can validate its length, so the obligation stays a sentence rather than an 
 
 `socket_frame::Frame` reads `moho_abi::socket`'s layout from one mapped page. Each address space maps
 its own copy wherever its image leaves room; the two sides share the layout, never the address. So
-the type is constructed with its base. It lives here rather than beside the offsets in
-`moho_abi::socket` because it is built on `MappedWindow`, and a contract crate never links the
+construction takes the base. It lives here rather than beside the offsets in
+`moho_abi::socket` because it builds on `MappedWindow`, and a contract crate never links the
 runtime: the dependency runs from this crate to that one.
 
 ## Clients of services
 
 `entropy::fill_random_bytes` is the client half of `moho_abi::entropy`. Entropy is a capability: a
-program reads random bytes only through an endpoint it was granted. The contract holds the request
+program reads random bytes only through an endpoint someone granted it. The contract holds the request
 and reply encodings, pure and dependency-free. A fill function has to `CALL` an endpoint, so putting
 it in the contract would make the contract depend on this runtime. The loop, where the refusals
 live, is `moho_abi::entropy::fill_with`, host-tested there, and this module supplies the `CALL` as a
-closure. The standard library's own fill cannot be shared: it lives inside `std`, these callers are
+closure. We cannot share the standard library's own fill: it lives inside `std`, these callers are
 `no_std`, and it panics where they must refuse quietly.
 
 The `virtual_io` module wraps the four `VirtualIo` capability methods. The `SAFETY` argument at
@@ -202,7 +201,7 @@ cache coherent at that map. Benchmarks that spawn many children share the one co
 
 The `x86_64` stub is bytes, because x86 instructions are not a fixed width. Each immediate uses the
 32-bit form, `mov r32, imm32`, which zeroes the upper half of the register and is the only encoding
-that keeps a small constant to five bytes. `r10` and `r8` need a register-extension (REX) prefix (`0x41`) to be named at
+that keeps a small constant to five bytes. `r10` and `r8` need a register-extension (REX) prefix (`0x41`) to carry a name at
 all, so those rows are six bytes. The fourth and fifth argument registers did not exist on the 386
 whose opcode map this still is.
 
@@ -214,7 +213,7 @@ mapped itself is in the revocation database, and `PageFrame::REVOKE` can pull it
 process.
 
 `address_space_layout_into` carries the same obligation one address space over. It can change an
-address space under code that assumed a mapping was fixed, but `map_page_frame` already accepts
+address space under code that assumed its mappings would stay put, but `map_page_frame` already accepts
 that risk for the caller's own space. The kernel makes the same checks: the address-space
 capability's `WRITE`, the frame's rights against the mode, and the address. A caller racing what
 the call changes has a correctness problem in its own code, not a Rust-safety obligation a wrapper

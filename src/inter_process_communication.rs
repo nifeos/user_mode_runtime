@@ -3,10 +3,6 @@
 //! capability over.
 //!
 //! The crate root re-exports every public item, so each keeps its crate-root path.
-//!
-//! Name: ratified 2026-11-20 (UTC); first minted, minted 2026-10-18 (UTC) by maintainer/names-comply-free-crates, for the
-//! module and the file. Named for the calls it holds, one module per seam of the old crate root.
-//! Refused `ipc` (§154 (the acronym test is whether the phrase is spoken) spells it out).
 
 use moho_abi::system_call as typed;
 
@@ -29,9 +25,6 @@ pub fn send(slot: u64, word_zero: u64, word_one: u64, word_two: u64) -> i64 {
 ///
 /// The point of the method: this needs no capability to the child's memory, so a supervisor can be
 /// a process that cannot build one. The reclaimed pages go back to the builder's budget.
-///
-/// Name: ratified 2026-11-20 (UTC), replacing `reap`, which stays as a `doc(alias)`: the word
-/// alone does not say what is collected, so the thread is named.
 #[doc(alias = "reap")]
 pub fn reap_thread(slot: u64, thread_id: u64) -> i64 {
     // SAFETY: `svc`/`ecall`; the kernel validates the capability and the supervision relationship.
@@ -57,8 +50,6 @@ pub fn survey(slot: u64, cursor: u64) -> (i64, u64, u64) {
 /// A negative first word is an [`moho_abi::Error`], not an empty domain: `NotPermitted` (the
 /// capability lacks `ENUMERATE`). A caller must print it as a refusal. A record this kernel does
 /// not define faults the caller (`moho_abi::fault::EVENT_ARGUMENT`) rather than answering.
-///
-/// Name: ratified 2026-11-20 (UTC).
 pub fn survey_record(slot: u64, cursor: u64, record: u64) -> (i64, u64, u64) {
     // SAFETY: forwarded from `trap_call`'s contract; SURVEY answers no more than the three words used.
     let [r0, w1, w2, ..] = unsafe { trap_call(typed::rendezvous::survey(slot, cursor, record)) };
@@ -75,8 +66,6 @@ pub fn survey_record(slot: u64, cursor: u64, record: u64) -> (i64, u64, u64) {
 /// A negative first word is an [`moho_abi::Error`], and the one that matters is `NotPermitted`: this
 /// capability does not carry `ENUMERATE`, so the holder may map into the space but not list it.
 /// **That is a refusal and not an empty listing**, and a caller must print it as one.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 pub fn virtual_address_space_list(slot: u64, cursor: u64) -> (i64, u64, u64) {
     // SAFETY: forwarded from `trap_call`'s contract; LIST answers no more than the three words used.
     let [r0, w1, w2, ..] = unsafe { trap_call(typed::address_space::list(slot, cursor)) };
@@ -123,9 +112,6 @@ pub fn receive(slot: u64) -> (u64, u64, u64) {
 /// instead: `capability_slot` here is whatever the sender chose, a Reply only if the sender `CALL`ed, and
 /// [`reply`] takes the typed [`Reply`] only `receive_request` returns. A refusal returns
 /// [`moho_abi::rendezvous::NO_CAPABILITY`] as the slot and the error in `w0`.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-10-27 (UTC) by lane capability-sweep-6. Spelled out from
-/// `receive_cap` under the capability ruling of 2026-10-06 (UTC).
 pub fn receive_capability(slot: u64) -> (u64, u64, u64) {
     // SAFETY: forwarded from `trap_call`'s contract; RECEIVE_CAPABILITY answers six words.
     let registers = unsafe { trap_call(typed::rendezvous::receive_capability(slot)) };
@@ -160,8 +146,6 @@ pub fn badge(slot: u64, badge: u64) -> i64 {
 ///
 /// A death message from a supervision endpoint (`moho_abi::fault`) is the same words read another way:
 /// `w0` is the event, `w1` the thread id, `w2` the program counter and `badge` the faulting address.
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Message {
     /// The sender's word 0, or a death message's event.
@@ -200,8 +184,6 @@ impl Received {
     ///
     /// # Panics
     /// If the receive was ended by a notification: the caller bound one and should match instead.
-    ///
-    /// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
     pub fn into_message(self) -> Message {
         match self {
             Received::Message(message) => message,
@@ -214,7 +196,7 @@ impl Received {
 
 /// **`RECEIVE` on the endpoint capability in `slot`, every word the kernel returns**: blocks until a
 /// sender arrives, or, for a thread with a notification bound to it ([`notification_bind`]), until
-/// the notification is signalled, and says which. One call for the receives that used to differ
+/// the notification is signaled, and says which. One call for the receives that used to differ
 /// only in the words they kept: the badge, the six words of a death message and the bound
 /// notification.
 ///
@@ -222,8 +204,6 @@ impl Received {
 /// [`moho_abi::notification::BOUND`] there, while `x4` is written only by the kernel. See
 /// `moho_abi::notification::BOUND`. A caller with no bound notification
 /// takes the message with [`Received::into_message`].
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 pub fn receive_message(slot: u64) -> Received {
     // SAFETY: forwarded from `trap_call`'s contract; RECEIVE returns up to six words.
     let [w0, w1, w2, badge, w4, label] = unsafe { trap_call(typed::rendezvous::receive(slot)) };
@@ -265,8 +245,6 @@ fn received_from_capability_registers(registers: &[u64; 6]) -> Received {
 /// typed by the kernel's `x4`, as [`receive_request`] does for a `CALL` server. A refusal is a message
 /// whose `w0` is the error, whose `w1`, `w2` and `badge` are `0` and whose `delivered` is
 /// [`Delivered::Nothing`].
-///
-/// Name: ratified 2026-11-20 (UTC); first minted, minted 2026-11-15 (UTC) by lane/1112-outside-review-fixes.
 pub fn receive_capability_message(slot: u64) -> Received {
     // SAFETY: forwarded from `trap_call`'s contract; RECEIVE_CAPABILITY returns up to six words.
     let registers = unsafe { trap_call(typed::rendezvous::receive_capability(slot)) };
@@ -356,7 +334,7 @@ pub fn retype_sleeper(memory_region_slot: u64, reserved: u64) -> Option<(u64, u6
 
 /// **Block until `deadline`** (counter ticks), on a timer and a notification this caller holds and
 /// uses for nothing else: arm, then wait. Returns the notification's word (the `bits` armed, unless
-/// something else also signalled it), or a negative [`moho_abi::Error`]. The one-line sleep every
+/// something else also signaled it), or a negative [`moho_abi::Error`]. The one-line sleep every
 /// consumer that only wants to sleep would otherwise write; a consumer that wants to wake on
 /// something else too arms the timer and waits its own way.
 pub fn sleep_until(timer_slot: u64, notification_slot: u64, deadline: u64) -> i64 {
@@ -479,7 +457,7 @@ pub enum Delivered {
 /// zero in words 1 to 5. A refused system call answers its error in word 0 and zeroes the rest
 /// (`moho_abi`'s crate documentation, "On a refusal word 0 is the Error"; decision 1128 step 10), so
 /// word 1 is not a slot there, though `0` reads as one. The kernel never files a delivered capability
-/// in slot 0 (`kernel/src/sched/rendezvous.rs`, `deliver_capability`, nifeos/nife#4828), so a
+/// in slot 0. The kernel files every delivered capability at or above slot 1, so a
 /// delivery always answers a nonzero word 1 and this test cannot mistake a delegation for a refusal.
 fn is_refusal(registers: &[u64; 6]) -> bool {
     moho_abi::Error::try_from(registers[0] as i64).is_ok() && registers[1..].iter().all(|&w| w == 0)
@@ -560,10 +538,6 @@ pub fn receive_request(slot: u64) -> Request {
 /// `SEND_CAPABILITY` on the endpoint capability in `slot`: delegate a (possibly narrowed) copy of the
 /// capability in `capability_slot`, narrowed to `rights`, alongside the data word `word_one`, and block until a
 /// receiver takes them. `0` or a positive ack on success; a negative `moho_abi::Error`.
-///
-/// Name: ratified 2026-10-08 (calef, #1842, milestone 139 (drive the unsafe count down) round 9's
-/// question 2). His words: "Ratify ... `send_capability`, ..." Refused `send_capability` (round 7's
-/// provisional name; capability is spelled out, calef, 2026-10-06).
 pub fn send_capability(slot: u64, capability_slot: u64, rights: u64, word_one: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates the endpoint, `GRANT` on the delegated capability,
     // and narrows it to `rights` before it delegates anything.
@@ -600,7 +574,7 @@ mod tests {
     #[test]
     fn a_delivery_that_is_not_refusal_shaped_stays_a_delegation() {
         // The kernel files every delivery at or above slot 1, so a delegation whose first word is
-        // an error code is not refusal-shaped (nifeos/nife#4828).
+        // an error code is not refusal-shaped.
         for (registers, slot) in [
             ([5, 1, 0, 0, 0, 0], 1),
             ([5, 2, 0, 0, 0, 0], 2),
@@ -627,7 +601,7 @@ mod tests {
     /// A capability receive reads the sender's words 1 and 2 from `x2` and `x5`, so `Message` means
     /// the same after either receive.
     ///
-    /// Falsification: replayable `crates/user_mode_runtime/falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch`
+    /// Falsification: replayable `falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch`
     #[test]
     fn a_capability_receive_reads_words_1_and_2_from_x2_and_x5() {
         for (registers, w2, delivered) in [

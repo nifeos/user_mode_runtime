@@ -21,9 +21,6 @@
 /// bytes than asked. A caller that must tell them apart calls `fill_with` itself. On `None` the
 /// contents of `output` are unspecified and must not be used. See `moho_abi::entropy::fill_with` for
 /// the loop and its tests.
-///
-/// Name: ratified 2026-11-20 (UTC), replacing `fill`, which stays as a `doc(alias)`: getrandom's
-/// verb, with what it fills spelled out.
 #[must_use]
 #[doc(alias = "fill")]
 pub fn fill_random_bytes(slot: u64, output: &mut [u8]) -> Option<()> {

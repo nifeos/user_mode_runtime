@@ -26,8 +26,9 @@ with its own handler does not invoke the macro. Device helpers stay in the drive
 
 A system call runs only in a user-mode process under the kernel, so the doc examples that make one
 are `no_run` and only type-checked. The logic that runs anywhere (the window's bounds, alignment
-and copies, the frame accessors, the reply decoder, the link script's base address and the child
-stubs' encodings) has host tests. A link-type test builds the example program from README.md for
+and copies, the frame accessors, the reply decoder and the link script's base address) has host
+tests. A host test also checks the host architecture's child stub: its length and last instruction
+on aarch64 and riscv64, and its last two bytes and `SEND` immediate on `x86_64`. A link-type test builds the example program from README.md for
 `x86_64` with the recipe there and checks that the file is an executable with no relocations.
 
 ## Three system call conventions, one surface
@@ -110,7 +111,9 @@ address derived from the return address, because the kernel prints the faulting 
 
 ### Mapped windows
 
-`MappedWindow` is one page at a fixed virtual address, read and written by volatile access. The page
+`MappedWindow` is one page at a fixed virtual address. `read_volatile` and `write_volatile` make
+volatile accesses; the copies (`copy_within`, `copy_to_slice`, `copy_from_slice`) and the slices
+(`as_slice`, `as_mut_slice`) are not volatile. The page
 is either a direct memory access (DMA) page a driver's wiring maps before `_start` runs, or a shared frame the program maps
 itself with `PageFrame::MAP`. The invariant every hand-written copy asserted was that an offset lies
 inside the one page the kernel mapped. Nothing checked it, so a wrong offset constant was a silent

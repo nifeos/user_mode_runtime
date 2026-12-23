@@ -6,10 +6,36 @@ shared workflows are the gate, and a red job names its own fix.
 
 ## Who contributes
 
-Outside contributions are welcome and are reviewed by what the diff does and what the proofs say.
+Outside contributions are welcome and are reviewed by what the diff does and what the tests say.
+The crate has no Kani harnesses.
 Contributors may use any tools they like. Whether to say which is up to the author; the project
 neither requires nor forbids it.
 
+
+## Before opening a pull request
+
+Run these commands from the crate root. The shared workflows run them and more, so a red job can
+still name something else. Install `typos` with `cargo install --locked typos-cli`.
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo clippy --target x86_64-unknown-none --lib -- -D warnings
+cargo clippy --target aarch64-unknown-none-softfloat --lib -- -D warnings
+cargo clippy --target riscv64imac-unknown-none-elf --lib -- -D warnings
+cargo test
+RUSTDOCFLAGS="-D rustdoc::broken_intra_doc_links -D rustdoc::invalid_html_tags" cargo doc --no-deps
+typos
+```
+
+The three clippy runs on bare-metal targets need those targets installed with `rustup target add`.
+Run the falsification patch, see the named test fail, and revert it:
+
+```sh
+git apply falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+cargo test
+git apply -R falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+```
 
 ## What the gates will ask of a change
 

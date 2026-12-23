@@ -377,7 +377,7 @@ pub fn call_receiving(slot: u64, word_zero: u64, word_one: u64) -> (u64, u64, Op
     // A delivery writes x2: the slot the carried capability landed in, or `NO_CAPABILITY`. A refusal
     // writes only its code, and zeroes x1 to x5, so its x2 would read as slot 0: an error code
     // with both other words zero is a refusal and carries nothing. CALL leaves word 4 undefined,
-    // so it goes in as zero (decision 1128 step 10).
+    // so it goes in as zero.
     // SAFETY: forwarded from `trap_call`'s contract; CALL returns the delivered slot in x2.
     let [r0, r1, x2, ..] = unsafe { trap_call(typed::rendezvous::call(slot, word_zero, word_one)) };
     let refused = moho_abi::Error::try_from(r0 as i64).is_ok() && r1 == 0 && x2 == 0;
@@ -455,7 +455,7 @@ pub enum Delivered {
 
 /// Whether a `RECEIVE_CAPABILITY`'s six words are a refusal: an [`moho_abi::Error`] code in word 0 and
 /// zero in words 1 to 5. A refused system call answers its error in word 0 and zeroes the rest
-/// (`moho_abi`'s crate documentation, "On a refusal word 0 is the Error"; decision 1128 step 10), so
+/// (`moho_abi`'s crate documentation, "On a refusal word 0 is the Error"), so
 /// word 1 is not a slot there, though `0` reads as one. The kernel never files a delivered capability
 /// in slot 0. The kernel files every delivered capability at or above slot 1, so a
 /// delivery always answers a nonzero word 1 and this test cannot mistake a delegation for a refusal.

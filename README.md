@@ -78,6 +78,10 @@ fn start(_argument0: u64, _argument1: u64, _argument2: u64) -> ! {
 
 ## What is proven
 
+The `proofs` badge reports the `proofs` workflow on `main`, which runs Kani and the falsification
+replay. With no Kani harness in this crate, that workflow verifies nothing here and proves no property
+of the crate.
+
 No model checker covers this crate, and this README claims none. Host tests cover the logic that runs
 anywhere. They check the window's bounds, alignment and copies, the frame accessors over a heap
 page, the reply decoder and the link script's base address. They also decode each instruction of

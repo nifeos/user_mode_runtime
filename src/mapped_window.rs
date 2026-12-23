@@ -1,5 +1,6 @@
-//! **One page this process was handed at a fixed virtual address, read and written by volatile
-//! access.**
+//! **One page this process was handed at a fixed virtual address.** `read_volatile` and
+//! `write_volatile` make volatile accesses; the copies (`copy_within`, `copy_to_slice`,
+//! `copy_from_slice`) and the slices (`as_slice`, `as_mut_slice`) are not volatile.
 //!
 //! [`MappedWindow`] takes the trust that the page is mapped once, at construction, and
 //! bounds-checks every access against it, so a wrong offset panics instead of reading or writing

@@ -11,7 +11,8 @@ macro, the panic handler macro and typed windows over memory the kernel handed t
 
 ## What it does
 
-- `trap6` is the private six-register trap that every system call uses. `send`, `receive`, `call`,
+- `trap6` is the private six-register trap that every function here that makes a system call uses;
+  the machine code in `child_stub` holds its own trap instructions. `send`, `receive`, `call`,
   `exit` and the crate's other system-call wrappers trap through the private `trap_call`, which
   forwards to it. `require` makes no system call: a failed check calls `trap`, which raises a fault.
   `invoke` and the public `raw_system_call` call `trap6` directly, so they share that trap, and no

@@ -16,8 +16,11 @@ macro, the panic handler macro and typed windows over memory the kernel handed t
 - `program_entry!` writes the process entry point, `_start`, with the stack alignment each
   architecture expects. `panic_handler!` writes a panic handler that traps.
 - `mapped_window::MappedWindow` is one page the kernel handed the process at a fixed virtual address.
-  Every access is volatile and checks its bounds. `read_volatile::<T>` and `write_volatile::<T>` take the sealed
-  `WindowInteger` types, and a misaligned address panics instead of causing undefined behavior.
+  `read_volatile::<T>` and `write_volatile::<T>` make a volatile access and check their bounds; they
+  take the sealed `WindowInteger` types, and a misaligned address panics instead of causing
+  undefined behavior. `copy_within`, `copy_to_slice` and `copy_from_slice` check their ranges once
+  and are not volatile, and `as_slice` and `as_mut_slice` return an ordinary reference, not a
+  volatile access.
 - The opt-in modules `initial_ramdisk`, `virtual_io`, `entropy`, `socket_frame` and `child_stub` each
   hold one invariant several programs had copied.
 - `link.ld` is the link script for the entry registers and link layout,

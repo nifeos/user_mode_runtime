@@ -78,12 +78,15 @@ SECTIONS
          * .bss is whatever bytes happened to be in the file, and a check that a loaded image's
          * p_memsz exceeds its p_filesz fails.
          *
-         * It shows up on x86_64 and not on the other two. The GOT is not something this project
-         * asked for: all three targets use the static relocation model and none of these programs
-         * is position-independent, but LLVM's x86-64 backend still routes a few references through
-         * a GOT entry, and the aarch64 and RISC-V backends produce none for the same source. So
-         * this is one line that costs nothing where it is not needed and prevents a silent hole
-         * where it is. */
+         * It shows up on x86_64 and not on the other two. This crate delivers this script and the
+         * search path `build.rs` adds, not the relocation model: `x86_64-unknown-none` defaults
+         * to position-independent code, which links as an `ET_DYN` file with `R_X86_64_RELATIVE`
+         * entries in `.rela.dyn`, so a program builds with the static relocation model that
+         * README.md gives it in `.cargo/config.toml`. The aarch64 and riscv64 targets are static
+         * already. Even with the static relocation model, LLVM's x86-64 backend routes a few
+         * references through a GOT entry, where the aarch64 and RISC-V backends produce none for
+         * the same source. So this is one line that costs nothing where it is not needed and
+         * prevents a silent hole where it is. */
         *(.got .got.plt)
     } :data
 

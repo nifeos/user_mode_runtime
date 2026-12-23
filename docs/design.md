@@ -23,7 +23,8 @@ with its own handler does not invoke the macro. Device helpers stay in the drive
 A system call runs only in a user-mode process under the kernel, so the doc examples that make one
 are `no_run` and only type-checked. The logic that runs anywhere (the window's bounds, alignment
 and copies, the frame accessors, the reply decoder, the link script's base address and the child
-stubs' encodings) has host tests.
+stubs' encodings) has host tests. A link-type test builds the example program from README.md for
+`x86_64` with the recipe there and checks that the file is an executable with no relocations.
 
 ## Three system call conventions, one surface
 

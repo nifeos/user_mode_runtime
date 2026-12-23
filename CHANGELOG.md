@@ -6,6 +6,8 @@ sentence beside it.
 ## Unreleased
 
 - First version.
+- The `x86_64` build recipe selects the static relocation model, so an example program links as an
+  `EXEC` file with no relocations.
 
 ## BUGS
 

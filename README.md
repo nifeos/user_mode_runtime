@@ -43,7 +43,19 @@ WINDOW.write_volatile::<u16>(0x080, 7);
 assert_eq!(WINDOW.read_volatile::<u16>(0x080), 7);
 ```
 
-Build a program for one of the three targets, and it takes `link.ld` from this crate:
+Build a program for one of the three targets. It takes `link.ld` from this crate with a
+`build.rs`, and on `x86_64` its `.cargo/config.toml` selects the static relocation model:
+
+```toml
+[target.x86_64-unknown-none]
+rustflags = ["-C", "relocation-model=static"]
+```
+
+Without that setting, `x86_64-unknown-none` defaults to position-independent code: the linker
+writes a `DYN` file with `R_X86_64_RELATIVE` entries in `.rela.dyn` that nothing relocates. The
+aarch64 and riscv64 targets are static without it. This crate delivers the link script and the
+search path, not the relocation model. A `RUSTFLAGS` environment variable replaces this setting, so
+add `-C relocation-model=static` to it as well.
 
 ```rust,ignore
 // build.rs
@@ -71,6 +83,10 @@ anywhere. They check the window's bounds, alignment and copies, the frame access
 page, the reply decoder and the link script's base address. They also decode each instruction of
 the three hand-assembled child stubs back to the constant it carries. The system call arms run only in a
 user-mode process under a kernel, so building them for all three targets checks them.
+
+A link-type test builds the example program above for `x86_64` with that recipe and checks that
+the file's type is `EXEC` with no relocations. It skips when the toolchain lacks the
+`x86_64-unknown-none` target.
 
 ## Building and testing
 

@@ -32,3 +32,19 @@ jobs:
       # Features that cannot be combined, space-separated, left out of the all-features clippy pass.
       # Empty lints with every feature, the strict default; list a feature only with the reason beside it.
       exclude-features: ''
+  # The shared check job's tests step runs on the host toolchain without a bare-metal target, so
+  # this job installs x86_64-unknown-none and runs the link-type test that links an example
+  # program for it with the recipe in README.md.
+  link-type:
+    name: link type
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup target add --toolchain stable x86_64-unknown-none
+      # Fails when the target is missing, which the test itself reports only as a skip.
+      - run: cargo +stable build --lib --target x86_64-unknown-none
+      - run: cargo +stable test --test link_type

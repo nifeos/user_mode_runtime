@@ -6,7 +6,8 @@ shared workflows are the gate, and a red job names its own fix.
 
 ## Who contributes
 
-Outside contributions are welcome and are reviewed by what the diff does and what the proofs say.
+Outside contributions are welcome and are reviewed by what the diff does and what the tests say.
+The crate has no Kani harnesses.
 Contributors may use any tools they like. Whether to say which is up to the author; the project
 neither requires nor forbids it.
 

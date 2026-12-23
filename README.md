@@ -136,20 +136,6 @@ entry point and panic handler. To run Kani, install it with `cargo install --loc
 and `cargo kani setup`. `cargo kani` prints `use of an unstable feature` warnings for
 Kani's own `register_tool` attribute and then reports no proof harnesses; the crate has none.
 
-## Falsifications
-
-`falsifications/` holds the patch that breaks
-`inter_process_communication::tests::a_capability_receive_reads_words_1_and_2_from_x2_and_x5`.
-Apply it, run the test and see it fail with `left: 7` and `right: 11`, then revert it:
-
-```sh
-git apply falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
-cargo test a_capability_receive_reads_words_1_and_2_from_x2_and_x5
-git apply -R falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
-```
-
-`git apply -R` restores the source, and `cargo test` passes again.
-
 ## Building and testing
 
 On a clean host, install Rust with [rustup](https://rustup.rs) and a C toolchain for the linker
@@ -171,6 +157,20 @@ cargo build --lib --target riscv64imac-unknown-none-elf
 
 Build the interface documentation with `cargo doc --no-deps --target x86_64-unknown-none` and open
 `target/x86_64-unknown-none/doc/user_mode_runtime/index.html`, or add `--open` to open it directly.
+
+## Falsifications
+
+`falsifications/` holds the patch that breaks
+`inter_process_communication::tests::a_capability_receive_reads_words_1_and_2_from_x2_and_x5`.
+Apply it, run the test and see it fail with `left: 7` and `right: 11`, then revert it:
+
+```sh
+git apply falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+cargo test a_capability_receive_reads_words_1_and_2_from_x2_and_x5
+git apply -R falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+```
+
+`git apply -R` restores the source, and `cargo test` passes again.
 
 ## BUGS
 

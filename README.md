@@ -90,6 +90,16 @@ the file's type is `EXEC` with no relocations. It skips when the toolchain lacks
 
 ## Building and testing
 
+On a clean host, install Rust with [rustup](https://rustup.rs) and a C toolchain for the linker
+`cc` (on Ubuntu, `build-essential`), then add the three bare-metal targets:
+
+```sh
+sudo apt-get install -y build-essential
+rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf
+```
+
+Then run the host tests and build the library for the three targets:
+
 ```sh
 cargo test                                      # host tests: bounds and alignment checks, frames, stubs
 cargo build --lib --target x86_64-unknown-none

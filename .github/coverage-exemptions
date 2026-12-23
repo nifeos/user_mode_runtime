@@ -2,7 +2,7 @@
 #   src/boot.rs # runs on bare metal only; the host build never links it
 # An exemption is a marked exception. A path no longer reported by lcov is reported as a finding,
 # so this list can only shrink.
-src/child_stub.rs # 66%: the three target-specific stubs carry arm-only instructions; the host test decodes each architecture's bytes
+src/child_stub.rs # 66%: the uncovered lines are the x86_64 stub's `imm`, a `const fn` that runs only at compile time; `docs/design.md` says which parts of the host architecture's stub the host test checks
 src/clock.rs # 33%: reads the current-CPU page and the cycle counter, which only the kernel supplies; host tests cover the conversion arithmetic
 src/devices.rs # 0%: x86 port I/O instructions, which no host test executes
 src/entropy.rs # 0%: calls the entropy endpoint; host tests cannot make a system call

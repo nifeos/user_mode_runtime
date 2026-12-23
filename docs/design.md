@@ -2,10 +2,14 @@
 
 `user_mode_runtime` is what every user-mode program of the kernel links, on all three
 architectures. User mode is `EL0` on aarch64, U-mode on riscv64 and ring 3 on `x86_64`. The crate
-holds one system call wrapper, `invoke`, and the calls every program builds on it: `send`,
-`receive`, `call`, `exit` and `require`. Each wrapper discharges `invoke`'s safety obligation once,
-so a call site does not repeat it. This page carries the design the crate's doc comments link to,
-and [time.md](time.md) covers the clock.
+holds one six-register trap, the private `trap6`, that every function that makes a system call
+uses. `send`, `receive`, `call`, `exit` and the crate's other system-call wrappers trap through
+the private `trap_call`, which forwards to it. `require` makes no system call: a failed check
+calls `trap`, which raises a fault. `invoke` and the public `raw_system_call` call `trap6`
+directly, so they share that trap, and no wrapper calls `invoke`. Each safe system-call wrapper
+discharges the trap's safety obligation once, so a call site does not repeat it; `invoke`'s safety
+obligation rests on its caller, and so does `raw_system_call`'s. This page carries the design the
+crate's doc comments link to, and [time.md](time.md) covers the clock.
 
 ## What lives here, and what does not
 
@@ -39,11 +43,11 @@ page the kernel fills and panics when the page carries zero or an unrecognized v
 
 ## The trap
 
-`trap6` is the one place the trap instruction appears. It passes the number and six words in, and
-reads six words back. The kernel writes its result into the first register on the way out of every
-system call, and some methods write up to the sixth, so no caller may declare a register as
-surviving the trap. A yield comes back with `x0 = 0`, and a retry loop that kept its arguments live
-across one would send the wrong call.
+Outside the machine code in `child_stub`, `trap6` is the one place the trap instruction appears.
+It passes the number and six words in, and reads six words back. The kernel writes its result into
+the first register on the way out of every system call, and some methods write up to the sixth, so
+no caller may declare a register as surviving the trap. A yield comes back with `x0 = 0`, and a
+retry loop that kept its arguments live across one would send the wrong call.
 
 For `SYSTEM_CALL_INVOKE`, the capability, the method and three arguments go in the first five
 registers, and the reply comes back in the same five. The sixth register is an output and goes in
@@ -192,7 +196,7 @@ closure. We cannot share the standard library's own fill: it lives inside `std`,
 `no_std`, and it panics where they must refuse quietly.
 
 The `virtual_io` module wraps the four `VirtualIo` capability methods. The `SAFETY` argument at
-each raw call site was `invoke`'s own contract and nothing more. `moho_abi::virtual_io` states what the
+each call site is the trap's own contract and nothing more. `moho_abi::virtual_io` states what the
 kernel checks: `WRITE_REGISTER` refuses the queue-address and notify registers, and `SETUP_QUEUE`
 and `NOTIFY` are bounds-checked against the DMA region and its high-water mark.
 

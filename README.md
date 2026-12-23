@@ -80,9 +80,12 @@ fn start(_argument0: u64, _argument1: u64, _argument2: u64) -> ! {
 
 No model checker covers this crate, and this README claims none. Host tests cover the logic that runs
 anywhere. They check the window's bounds, alignment and copies, the frame accessors over a heap
-page, the reply decoder and the link script's base address. They also decode each instruction of
-the three hand-assembled child stubs back to the constant it carries. The system call arms run only in a
-user-mode process under a kernel, so building them for all three targets checks them.
+page, the reply decoder and the link script's base address. Only the host architecture's child stub
+compiles in a host build, so the stub test checks that stub alone. On aarch64 and riscv64 the test
+checks the length (eleven instructions) and the last instruction, `svc #0` or `ecall`. On `x86_64`
+the test checks the last two bytes (the `syscall` instruction) and the immediate of
+`mov esi, SEND`. The system call arms run only in a user-mode process under a kernel, so building
+them for all three targets checks them.
 
 A link-type test builds the example program above for `x86_64` with that recipe and checks that
 the file's type is `EXEC` with no relocations. It skips when the toolchain lacks the

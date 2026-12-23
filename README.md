@@ -6,13 +6,18 @@
 [![minimum Rust version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://github.com/nifeos/user_mode_runtime/blob/main/Cargo.toml)
 
 The runtime a user-mode program of a capability microkernel links. `no_std`, on aarch64 (exception
-level 0), riscv64 (U-mode) and `x86_64` (ring 3). It holds the one system call wrapper, the entry
+level 0), riscv64 (U-mode) and `x86_64` (ring 3). It holds the system call wrappers, the entry
 macro, the panic handler macro and typed windows over memory the kernel handed the process.
 
 ## What it does
 
-- `invoke` is the one system call wrapper. `send`, `receive`, `call`, `exit` and `require`
-  build on it, and each discharges `invoke`'s safety obligation once so a call site does not.
+- `trap6` is the private six-register trap that every system call uses. `send`, `receive`, `call`,
+  `exit` and the crate's other system-call wrappers trap through the private `trap_call`, which
+  forwards to it. `require` makes no system call: a failed check calls `trap`, which raises a fault.
+  `invoke` and the public `raw_system_call` call `trap6` directly, so they share that trap, and no
+  wrapper calls `invoke`. Each safe system-call wrapper discharges the trap's safety obligation once
+  so a call site does not; `invoke`'s safety obligation rests on its caller, as does
+  `raw_system_call`'s.
 - `program_entry!` writes the process entry point, `_start`, with the stack alignment each
   architecture expects. `panic_handler!` writes a panic handler that traps.
 - `mapped_window::MappedWindow` is one page the kernel handed the process at a fixed virtual address.

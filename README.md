@@ -142,6 +142,28 @@ entry point and panic handler. To run Kani, install it with `cargo install --loc
 and `cargo kani setup`. `cargo kani` prints `use of an unstable feature` warnings for
 Kani's own `register_tool` attribute and then reports no proof harnesses; the crate has none.
 
+## Building and testing
+
+On a clean host, install Rust with [rustup](https://rustup.rs) and a C toolchain for the linker
+`cc` (on Ubuntu, `build-essential`), then add the three bare-metal targets:
+
+```sh
+sudo apt-get update && sudo apt-get install -y build-essential
+rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf
+```
+
+Then run the host tests and build the library for the three targets:
+
+```sh
+cargo test                                      # host tests: bounds and alignment checks, frames, stubs
+cargo build --lib --target x86_64-unknown-none
+cargo build --lib --target aarch64-unknown-none-softfloat
+cargo build --lib --target riscv64imac-unknown-none-elf
+```
+
+Build the interface documentation with `cargo doc --no-deps --target x86_64-unknown-none` and open
+`target/x86_64-unknown-none/doc/user_mode_runtime/index.html`, or add `--open` to open it directly.
+
 ## Falsifications
 
 `falsifications/` holds the patch that breaks
@@ -155,18 +177,6 @@ git apply -R falsifications/inter_process_communication.tests.a_capability_recei
 ```
 
 `git apply -R` restores the source, and `cargo test` passes again.
-
-## Building and testing
-
-```sh
-cargo test                                      # host tests: bounds and alignment checks, frames, stubs
-cargo build --lib --target x86_64-unknown-none
-cargo build --lib --target aarch64-unknown-none-softfloat
-cargo build --lib --target riscv64imac-unknown-none-elf
-```
-
-Build the interface documentation with `cargo doc --no-deps --target x86_64-unknown-none` and open
-`target/x86_64-unknown-none/doc/user_mode_runtime/index.html`, or add `--open` to open it directly.
 
 ## BUGS
 

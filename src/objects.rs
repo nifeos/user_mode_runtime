@@ -131,11 +131,10 @@ pub fn destroy_memory_region(memory_region_slot: u64) -> i64 {
 }
 
 /// `DESTROY_SUBTREE` the region in `memory_region_slot`: reclaim it, every region split from it at
-/// any depth and every object retyped from any of them (decision 0321 (reclaiming a whole region
-/// subtree)). `0` on success; a negative `moho_abi::Error`: `WrongState` while a resident anywhere
-/// in the subtree has not yet ended, or a run in it is in flight, and the call is then safe to
-/// repeat until it answers `0`; `NotPermitted` without `WRITE`. The first call closes the subtree,
-/// refused or not, so nothing new is built in it.
+/// any depth and every object retyped from any of them. `0` on success; a negative `moho_abi::Error`:
+/// `WrongState` while a resident anywhere in the subtree has not yet ended, or a run in it is in
+/// flight, and the call is then safe to repeat until it answers `0`; `NotPermitted` without
+/// `WRITE`. The first call closes the subtree, refused or not, so nothing new is built in it.
 pub fn destroy_memory_region_subtree(memory_region_slot: u64) -> i64 {
     // SAFETY: `svc`/`ecall`. The kernel validates `WRITE` and refuses, leaving the subtree closed,
     // while anything in it still runs.

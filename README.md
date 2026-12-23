@@ -20,12 +20,19 @@ macro, the panic handler macro and typed windows over memory the kernel handed t
   `WindowInteger` types, and a misaligned address panics instead of causing undefined behavior.
 - The opt-in modules `initial_ramdisk`, `virtual_io`, `entropy`, `socket_frame` and `child_stub` each
   hold one invariant several programs had copied.
-- `link.ld` is the link script for the entry registers and link layout (interface 20,
-  `moho_abi::program_start` version 1). `build.rs` copies it into `OUT_DIR` and adds that directory to the linker search path, so a
-  program links with `-C link-arg=-Tlink.ld` and no path.
+- `link.ld` is the link script for the entry registers and link layout,
+  `moho_abi::program_start` version 1, which is interface 20
+  (`moho_abi::program_start::INTERFACE_ID`) in a program's `INTERFACES` note. `moho_abi`
+  ([nifeos/moho_abi](https://github.com/nifeos/moho_abi)) is the contract crate that defines the
+  kernel's application binary interface (ABI). `build.rs` copies `link.ld` into `OUT_DIR` and adds
+  that directory to the linker search path, so a program links with `-C link-arg=-Tlink.ld` and
+  no path.
 
 A wrong argument panics or meets a refusal from the kernel. No safe function reads or writes memory
-its type did not promise.
+its type did not promise, with one exception. The calls that change an address space, such as
+`map_page_frame`, `address_space_layout_into` and `address_space_remove_page`, are safe, and they can
+change it under code that assumed its mappings would stay put. [docs/design.md](docs/design.md)
+states why that is a caller's correctness problem rather than a Rust-safety obligation.
 
 [docs/design.md](docs/design.md) carries the design behind each module, and
 [docs/time.md](docs/time.md) how each architecture reads the counter, its frequency, the cycle
@@ -33,14 +40,34 @@ counter and the current CPU.
 
 ## EXAMPLES
 
+`Cargo.toml` sets `publish = false`, so crates.io and docs.rs have no page for the crate. Take it
+from this Git repository at a commit you have read:
+
+```toml
+[dependencies]
+user_mode_runtime = { git = "https://github.com/nifeos/user_mode_runtime", rev = "<commit>" }
+```
+
+The `[lints.rust]` line below registers `cfg(kani)`, which `program_entry!` expands in a program's
+crate, so the compiler does not warn `unexpected cfg condition name: kani`. A program that names
+`moho_abi` constants adds `moho_abi` at the same revision and with the same features this crate
+pins in [Cargo.toml](Cargo.toml), so cargo resolves one revision of `moho_abi`:
+
+```toml
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+```
+
 ```rust,no_run
 use user_mode_runtime::mapped_window::{MappedWindow, PAGE_BYTES};
 
 // SAFETY: the program's wiring maps one read/write page at this address before it runs.
 const WINDOW: MappedWindow = unsafe { MappedWindow::new(0x0090_0000, PAGE_BYTES) };
 
-WINDOW.write_volatile::<u16>(0x080, 7);
-assert_eq!(WINDOW.read_volatile::<u16>(0x080), 7);
+fn main() {
+    WINDOW.write_volatile::<u16>(0x080, 7);
+    assert_eq!(WINDOW.read_volatile::<u16>(0x080), 7);
+}
 ```
 
 Build a program for one of the three targets. It takes `link.ld` from this crate with a
@@ -76,6 +103,10 @@ fn start(_argument0: u64, _argument1: u64, _argument2: u64) -> ! {
 }
 ```
 
+The kernel these programs run under is [nifeos/nife](https://github.com/nifeos/nife). This
+repository has no kernel, loader or boot image, so this repository cannot run the example program;
+it runs only under a kernel, and nife's manifests pin this crate at the revision they build with.
+
 ## What is proven
 
 No model checker covers this crate, and this README claims none. Host tests cover the logic that runs
@@ -88,6 +119,26 @@ A link-type test builds the example program above for `x86_64` with that recipe 
 the file's type is `EXEC` with no relocations. It skips when the toolchain lacks the
 `x86_64-unknown-none` target.
 
+Some output of a passing run looks alarming, and it means nothing is wrong. `cargo test` reports
+some documentation tests as ignored, including the examples for `program_entry!` and
+`panic_handler!`, because a doctest links a host executable and those examples define their own
+entry point and panic handler. `cargo kani` prints `use of an unstable feature` warnings for
+Kani's own `register_tool` attribute and then reports no proof harnesses; the crate has none.
+
+## Falsifications
+
+`falsifications/` holds the patch that breaks
+`inter_process_communication::tests::a_capability_receive_reads_words_1_and_2_from_x2_and_x5`.
+Apply it, run the test and see it fail with `left: 7` and `right: 11`, then revert it:
+
+```sh
+git apply falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+cargo test a_capability_receive_reads_words_1_and_2_from_x2_and_x5
+git apply -R falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+```
+
+`git apply -R` restores the source, and `cargo test` passes again.
+
 ## Building and testing
 
 ```sh
@@ -97,6 +148,9 @@ cargo build --lib --target aarch64-unknown-none-softfloat
 cargo build --lib --target riscv64imac-unknown-none-elf
 ```
 
+docs.rs has no page, because `Cargo.toml` sets `publish = false`. Build the interface
+documentation with `cargo doc --no-deps --target x86_64-unknown-none` and open
+`target/x86_64-unknown-none/doc/user_mode_runtime/index.html`, or add `--open` to open it directly.
 
 ## BUGS
 
@@ -107,7 +161,17 @@ cargo build --lib --target riscv64imac-unknown-none-elf
 
 ## Minimum Rust version
 
-Rust 1.88.
+Rust 1.88. Install the toolchain and the three targets, then run the test and the three library
+builds with `--locked`:
+
+```sh
+rustup toolchain install 1.88 --profile minimal
+rustup target add --toolchain 1.88 x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf
+cargo +1.88 test --locked
+cargo +1.88 build --locked --lib --target x86_64-unknown-none
+cargo +1.88 build --locked --lib --target aarch64-unknown-none-softfloat
+cargo +1.88 build --locked --lib --target riscv64imac-unknown-none-elf
+```
 
 ## License
 

@@ -45,3 +45,7 @@ extern crate std;
 
 #[cfg(test)]
 mod linker_script;
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

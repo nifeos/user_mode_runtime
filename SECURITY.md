@@ -13,6 +13,8 @@ harness, and both halves are interesting.
 
 ## Supported versions
 
-One line: the newest release. The shared workflows fail a call at an older template release, and
- Dependabot proposes the crate's dependencies weekly, 7 days after each release and a security fix
-at once, so a fix lands as a version bump you can take.
+Before the first release, the crate sets `publish = false` and carries no tag, and the supported
+revision is the newest commit on `main`. A fix lands there, and a security report should name the
+commit it was found at. After the first release, the newest release is supported, and a fix lands as
+a new version you can take. Dependabot proposes the crate's dependencies weekly, 7 days after each
+release and a security fix at once.

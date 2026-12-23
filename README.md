@@ -122,7 +122,8 @@ the file's type is `EXEC` with no relocations. It skips when the toolchain lacks
 Some output of a passing run looks alarming, and it means nothing is wrong. `cargo test` reports
 some documentation tests as ignored, including the examples for `program_entry!` and
 `panic_handler!`, because a doctest links a host executable and those examples define their own
-entry point and panic handler. `cargo kani` prints `use of an unstable feature` warnings for
+entry point and panic handler. To run Kani, install it with `cargo install --locked kani-verifier`
+and `cargo kani setup`. `cargo kani` prints `use of an unstable feature` warnings for
 Kani's own `register_tool` attribute and then reports no proof harnesses; the crate has none.
 
 ## Falsifications
@@ -148,8 +149,7 @@ cargo build --lib --target aarch64-unknown-none-softfloat
 cargo build --lib --target riscv64imac-unknown-none-elf
 ```
 
-docs.rs has no page, because `Cargo.toml` sets `publish = false`. Build the interface
-documentation with `cargo doc --no-deps --target x86_64-unknown-none` and open
+Build the interface documentation with `cargo doc --no-deps --target x86_64-unknown-none` and open
 `target/x86_64-unknown-none/doc/user_mode_runtime/index.html`, or add `--open` to open it directly.
 
 ## BUGS

@@ -165,6 +165,10 @@ macro_rules! panic_handler {
 /// ```
 ///
 /// The macro calls through [`ProgramEntry`], which is how it accepts either shape.
+///
+/// The macro expands a `cfg(kani)` arm in the caller's crate, so a program's manifest registers it
+/// with `[lints.rust] unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }`; the README
+/// shows the line.
 #[macro_export]
 macro_rules! program_entry {
     ($entry:path) => {

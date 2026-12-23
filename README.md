@@ -94,7 +94,7 @@ On a clean host, install Rust with [rustup](https://rustup.rs) and a C toolchain
 `cc` (on Ubuntu, `build-essential`), then add the three bare-metal targets:
 
 ```sh
-sudo apt-get install -y build-essential
+sudo apt-get update && sudo apt-get install -y build-essential
 rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf
 ```
 

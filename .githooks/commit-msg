@@ -7,6 +7,10 @@ set -eu
 
 file="$1"
 
+# A merge commit is made by git from two parents, not written by the agent's model.
+git_dir="$(git rev-parse --git-dir 2>/dev/null || true)"
+[ -n "$git_dir" ] && [ -f "$git_dir/MERGE_HEAD" ] && exit 0
+
 grep -qi '^Co-Authored-By:' "$file" && exit 0
 
 # The hook may be running under an editor-prepared message; only fail when the commit is real

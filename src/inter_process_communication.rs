@@ -68,7 +68,12 @@ pub fn survey_record(slot: u64, cursor: u64, record: u64) -> (i64, u64, u64) {
 /// **That is a refusal and not an empty listing**, and a caller must print it as one.
 pub fn virtual_address_space_list(slot: u64, cursor: u64) -> (i64, u64, u64) {
     // SAFETY: forwarded from `trap_call`'s contract; LIST answers no more than the three words used.
-    let [r0, w1, w2, ..] = unsafe { trap_call(typed::address_space::list(slot, cursor)) };
+    let [r0, w1, w2, ..] = unsafe {
+        trap_call(typed::address_space::list(
+            slot,
+            memory_address_kinds::VirtualCpuAddress::new(cursor),
+        ))
+    };
     (r0 as i64, w1, w2)
 }
 

@@ -606,7 +606,7 @@ mod tests {
     /// A capability receive reads the sender's words 1 and 2 from `x2` and `x5`, so `Message` means
     /// the same after either receive.
     ///
-    /// Falsification: replayable `falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch`
+    /// Falsification: host test `host-falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch`
     #[test]
     fn a_capability_receive_reads_words_1_and_2_from_x2_and_x5() {
         for (registers, w2, delivered) in [

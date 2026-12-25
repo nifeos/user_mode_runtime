@@ -50,9 +50,9 @@ The three clippy runs on bare-metal targets need those targets installed with `r
 Run the falsification patch, see the named test fail, and revert it:
 
 ```sh
-git apply falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+git apply host-falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
 cargo test
-git apply -R falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+git apply -R host-falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
 ```
 
 ## What the gates will ask of a change

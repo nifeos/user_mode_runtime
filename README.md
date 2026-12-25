@@ -166,14 +166,14 @@ Build the interface documentation with `cargo doc --no-deps --target x86_64-unkn
 
 ## Falsifications
 
-`falsifications/` holds the patch that breaks
+`host-falsifications/` holds the patch that breaks
 `inter_process_communication::tests::a_capability_receive_reads_words_1_and_2_from_x2_and_x5`.
 Apply it, run the test and see it fail with `left: 7` and `right: 11`, then revert it:
 
 ```sh
-git apply falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+git apply host-falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
 cargo test a_capability_receive_reads_words_1_and_2_from_x2_and_x5
-git apply -R falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
+git apply -R host-falsifications/inter_process_communication.tests.a_capability_receive_reads_words_1_and_2_from_x2_and_x5.patch
 ```
 
 `git apply -R` restores the source, and `cargo test` passes again.

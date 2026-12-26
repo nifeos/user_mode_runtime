@@ -126,10 +126,11 @@ pub(crate) unsafe fn trap_call<A>(call: moho_abi::system_call::Call<A>) -> [u64;
     [w0, w1, w2, w3, w4, w5]
 }
 
-/// Invoke a capability: the one system call a userspace program makes. `capability` names a capability in the
-/// process's capability table, `method` selects the operation, and `argument_zero` to `argument_two` are its arguments; the return is
-/// the kernel's `i64` result. For a caller that names the method itself: this crate's own wrappers
-/// build their calls from the method table and trap through `trap_call`.
+/// Invoke a capability: a system call that traps through `trap6` directly, as the public
+/// `raw_system_call` does. `capability` names a capability in the process's capability table,
+/// `method` selects the operation, and `argument_zero` to `argument_two` are its arguments; the
+/// return is the kernel's `i64` result. For a caller that names the method itself: this crate's own
+/// wrappers build their calls from the method table and trap through `trap_call`.
 ///
 /// # Safety
 /// `svc`/`ecall` traps to the kernel. The kernel validates the capability and the method before

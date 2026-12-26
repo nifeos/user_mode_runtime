@@ -248,7 +248,7 @@ pub fn thread_control_block_capability_insert(
 /// where EL0 execution begins (`entry`) and on what user stack (`user_stack_pointer`). The capability in
 /// `virtual_address_space_slot` is consumed; the space keeps its name, so a copy made first still names it while
 /// the thread runs. On success, the address of the child's current-CPU page, which lets several
-/// threads share one address space, never negative; a negative `moho_abi::Error` otherwise, `WrongObject` for a space already
+/// threads share one address space, never negative; a negative `moho_abi::Error` otherwise, `WrongState` for a space already
 /// bound.
 pub fn thread_control_block_configure(
     thread_control_block_slot: u64,

@@ -13,8 +13,8 @@ locale = "en-us"
 # The ELF note section in interface 20 (link.ld); the specification spells it so.
 nife = "nife"
 
-# The ELF relocation section name `.rela.dyn`, quoted from the 2026-12-22 stranger
-# report (docs/stranger-test-runs/2026-12-22.md), which is committed unchanged.
+# The ELF relocation section `.rela.dyn` and its `SHT_RELA` type, which README.md, link.ld and
+# tests/link_type.rs name.
 rela = "rela"
 
 [files]

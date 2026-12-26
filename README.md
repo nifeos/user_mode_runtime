@@ -59,8 +59,9 @@ user_mode_runtime = { git = "https://github.com/nifeos/user_mode_runtime", rev =
 
 The `[lints.rust]` line below registers `cfg(kani)`, which `program_entry!` expands in a program's
 crate, so the compiler does not warn `unexpected cfg condition name: kani`. A program that names
-`moho_abi` constants adds `moho_abi` at the same revision and with the same features this crate
-pins in [Cargo.toml](Cargo.toml), so cargo resolves one revision of `moho_abi`:
+`moho_abi` constants adds `moho_abi` at the same release tag and with the same features this crate
+pins in [Cargo.toml](Cargo.toml), so cargo resolves one copy of `moho_abi`. A `rev` of the same
+commit is another source, and cargo then builds two copies.
 
 ```toml
 [lints.rust]

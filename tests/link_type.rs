@@ -78,6 +78,13 @@ fn write_example(directory: &Path) {
         env!("CARGO_MANIFEST_DIR")
     );
     fs::write(directory.join("Cargo.toml"), manifest).expect("write the example manifest");
+    // The build is offline, and Cargo fetches a locked commit without its tag, so the example
+    // needs the lock file to resolve a dependency pinned by `tag`.
+    fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.lock"),
+        directory.join("Cargo.lock"),
+    )
+    .expect("copy the lock file");
     fs::write(directory.join("build.rs"), BUILD_SCRIPT).expect("write the example build script");
     fs::write(directory.join("src/main.rs"), PROGRAM).expect("write the example program");
     fs::write(directory.join(".cargo/config.toml"), CARGO_CONFIGURATION)

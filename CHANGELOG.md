@@ -14,6 +14,9 @@ sentence beside it.
 - This crate pins `memory_address_kinds` by its release tag `v0.1.0-pre.1`, at the same commit as
   before. Cargo reads a `tag` and a `rev` as two sources, so a caller that adds either crate must
   name the same tag this crate pins.
+- `link.ld` places the writable coverage sections of LLVM (Low Level Virtual Machine) before `.bss`.
+  It keeps the read-only `__llvm_prf_names` and `__llvm_prf_vns` in the `rodata` segment. A program
+  built with `-C instrument-coverage` keeps its data segment's zero-fill tail.
 
 ## BUGS
 

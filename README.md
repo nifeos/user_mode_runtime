@@ -132,9 +132,16 @@ the test checks the last two bytes (the `syscall` instruction) and the immediate
 `mov esi, SEND`. The system call arms run only in a user-mode process under a kernel, so building
 them for all three targets checks them.
 
-A link-type test builds the example program above for `x86_64` with that recipe and checks that
-the file's type is `EXEC` with no relocations. It skips when the toolchain lacks the
-`x86_64-unknown-none` target.
+A link-type test builds the example program above for each of the three targets with that recipe.
+It checks that the file's type is `EXEC`, with no relocation section. It also checks that `.text` is
+the only allocated section, in one read and execute segment with no zero-fill tail.
+
+A second link-layout test builds a program with LLVM (Low Level Virtual Machine) coverage sections
+and a `.bss`. It checks that `__llvm_prf_cnts` and `__llvm_prf_data` lie before `.bss`, in the
+file-backed part of the data segment. It checks that this segment has `p_memsz > p_filesz` and that
+no two loadable segments share a page. It checks that `__llvm_prf_names` lies in the read-only
+segment. The `__start` and `__stop` symbols must bound each of those three sections. Both tests skip
+a target the toolchain lacks.
 
 Some output of a passing run looks alarming, and it means nothing is wrong. `cargo test` reports
 some documentation tests as ignored, including the examples for `program_entry!` and

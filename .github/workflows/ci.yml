@@ -34,9 +34,9 @@ jobs:
       exclude-features: ''
       # Its dependency `moho_abi` refuses to build where a pointer is narrower than 64 bits.
       test-32-bit: false
-  # The shared check job's tests step runs on the host toolchain without a bare-metal target, so
-  # this job installs x86_64-unknown-none and runs the link-type test that links an example
-  # program for it with the recipe in README.md.
+  # The shared check job's tests step runs on the host toolchain without the bare-metal targets, so
+  # this job installs all three and runs the link-type tests, which link an example program for each
+  # with the recipe in README.md.
   link-type:
     name: link type
     runs-on: ubuntu-latest
@@ -46,7 +46,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal
-      - run: rustup target add --toolchain stable x86_64-unknown-none
+      - run: rustup target add --toolchain stable x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf
       # Fails when the target is missing, which the test itself reports only as a skip.
       - run: cargo +stable build --lib --target x86_64-unknown-none
-      - run: cargo +stable test --test link_type
+      - run: cargo +stable test --test link_type -- --nocapture

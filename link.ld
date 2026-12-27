@@ -66,6 +66,28 @@ SECTIONS
         KEEP(*(.note.nife.*)) /* wire literal */
     } :rodata :note
 
+    /* **LLVM coverage data that is read-only.** `-C instrument-coverage` and clang's
+     * `-fprofile-generate` emit the function-name blob in `__llvm_prf_names` and the value-profile
+     * names in `__llvm_prf_vns`, both read-only and loadable. They belong in the `rodata` segment
+     * beside `.rodata`, not in the writable `data` segment below. The profiling runtime (minicov,
+     * or compiler-rt) finds them through the `__start___llvm_prf_names` and
+     * `__stop___llvm_prf_names` symbols the linker defines from these output section names, and
+     * `llvm-cov` finds the names by the `__llvm_prf_names` section name itself, which is why the
+     * section keeps its own name instead of being folded into `.rodata`. */
+    __llvm_prf_names : ALIGN(8) {
+        *(__llvm_prf_names)
+    } :rodata
+
+    __llvm_prf_vns : ALIGN(8) {
+        *(__llvm_prf_vns)
+    } :rodata
+
+    /* `.data` can be empty while a profile section below is not, and the linker drops an empty
+     * output section and its ALIGN with it. Without this line the `data` segment would begin in
+     * the last page of `rodata` and the loader would refuse the program with SegmentsOverlap,
+     * the `.rodata` rule above again. */
+    . = ALIGN(4096);
+
     .data : ALIGN(4096) {
         *(.data .data.*)
 
@@ -88,6 +110,51 @@ SECTIONS
          * the same source. So this is one line that costs nothing where it is not needed and
          * prevents a silent hole where it is. */
         *(.got .got.plt)
+    } :data
+
+    /* **LLVM coverage data that is writable, placed BEFORE .bss.** `-C instrument-coverage` and
+     * `-fprofile-generate` emit the per-function counters, records and value-profile data in the
+     * `__llvm_prf_*` sections. Left unnamed, each is an orphan the linker appends after the last
+     * output section it was told about, which is `.bss`. Every one of them has file contents where
+     * `.bss` does not, so the `data` PT_LOAD's p_filesz stretches past `.bss` to cover them,
+     * p_memsz == p_filesz, and the segment has no zero-fill tail at all: the GOT failure mode
+     * above. The loader then has nothing to zero, so `.bss` keeps whatever bytes happened to be in
+     * the file, and a check that a loaded image's p_memsz exceeds its p_filesz fails.
+     *
+     * Each section stays an output section of its own so the linker defines the
+     * `__start___llvm_prf_*` and `__stop___llvm_prf_*` symbols the profiling runtime (minicov, or
+     * compiler-rt) reads its section bounds from. Folded into `.data`, the linker would define no
+     * such symbols, and the runtime's weak references would resolve to zero and capture nothing.
+     * The names are every `__llvm_prf_*` section LLVM's `InstrProfData.inc` lists, less the
+     * read-only pair placed in `rodata` above. None is wrapped in `KEEP`: the compiler retains
+     * them itself (`SHF_GNU_RETAIN`, or a reference from the instrumented code), while `KEEP`
+     * would retain the records of functions `--gc-sections` drops, inflating the profile. */
+    __llvm_prf_data : ALIGN(8) {
+        *(__llvm_prf_data)
+    } :data
+
+    __llvm_prf_cnts : ALIGN(8) {
+        *(__llvm_prf_cnts)
+    } :data
+
+    __llvm_prf_ucnts : ALIGN(8) {
+        *(__llvm_prf_ucnts)
+    } :data
+
+    __llvm_prf_bits : ALIGN(8) {
+        *(__llvm_prf_bits)
+    } :data
+
+    __llvm_prf_vals : ALIGN(8) {
+        *(__llvm_prf_vals)
+    } :data
+
+    __llvm_prf_vnds : ALIGN(8) {
+        *(__llvm_prf_vnds)
+    } :data
+
+    __llvm_prf_vtab : ALIGN(8) {
+        *(__llvm_prf_vtab)
     } :data
 
     /* .bss is in the `data` segment but occupies NO space in the file. That is what makes

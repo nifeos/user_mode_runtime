@@ -28,8 +28,13 @@ A system call runs only in a user-mode process under the kernel, so the doc exam
 are `no_run` and only type-checked. The logic that runs anywhere (the window's bounds, alignment
 and copies, the frame accessors, the reply decoder and the link script's base address) has host
 tests. A host test also checks the host architecture's child stub: its length and last instruction
-on aarch64 and riscv64, and its last two bytes and `SEND` immediate on `x86_64`. A link-type test builds the example program from README.md for
-`x86_64` with the recipe there and checks that the file is an executable with no relocations.
+on aarch64 and riscv64, and its last two bytes and `SEND` immediate on `x86_64`.
+A link-type test builds the example program from README.md for each of the three targets with the
+recipe there and checks that the file is an executable with no relocations whose only allocated
+section is `.text`. A second link-layout test builds a program with loadable LLVM (Low Level Virtual
+Machine) coverage sections and `.bss`, and checks that the writable coverage sections precede
+`.bss`, that the `data` segment keeps its zero-fill tail, and that `__llvm_prf_names` stays in the
+read-only segment with the `__start` and `__stop` symbols the profiling runtime reads.
 
 ## Three system call conventions, one surface
 
